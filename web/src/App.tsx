@@ -1,6 +1,7 @@
 import { PencilLine } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Activity } from './Activity'
+import { Lab } from './Lab'
 import { api, type Observation, type Rule, type Scan, type ScanSummary } from './api'
 import { Drawer } from './Drawer'
 import { Inventory } from './Inventory'
@@ -26,6 +27,12 @@ const PAGES = [
     label: 'Migration',
     title: 'Migration plan',
     sub: 'What to change first, in two separate lanes. Every sentence links to its evidence.',
+  },
+  {
+    id: 'lab',
+    label: 'Verification lab',
+    title: 'Verification lab',
+    sub: 'Apply the top change to a lab server, with your approval, and check what actually changed.',
   },
   {
     id: 'activity',
@@ -141,6 +148,8 @@ export function App() {
             </Suspense>
           ) : page === 'activity' ? (
             <Activity scan={scan} />
+          ) : page === 'lab' ? (
+            <Lab />
           ) : (
             <Migration scan={scan} onOpen={setOpen} />
           ))}

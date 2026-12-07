@@ -240,10 +240,17 @@ function Entry({ item, claims, byId, passages, onOpen }: { item: PlanItem; claim
           </li>
         ))}
       </ul>
-      <button onClick={() => setWhy((w) => !w)} aria-expanded={why} className="mt-3 inline-flex items-center gap-1 text-[13px] text-fg-3 hover:text-fg">
-        Why this priority?
-        <ChevronDown aria-hidden size={14} className={`transition-transform ${why ? 'rotate-180' : ''}`} />
-      </button>
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+        <button onClick={() => setWhy((w) => !w)} aria-expanded={why} className="inline-flex items-center gap-1 text-[13px] text-fg-3 hover:text-fg">
+          Why this priority?
+          <ChevronDown aria-hidden size={14} className={`transition-transform ${why ? 'rotate-180' : ''}`} />
+        </button>
+        {item.lane === 'hndl' && item.service === 'payments-api' && (
+          <a href="#/lab" className="text-[13px] text-fg-3 underline underline-offset-4 hover:text-fg">
+            Run the lab experiment
+          </a>
+        )}
+      </div>
       {why && (
         <div className="mt-2 rounded-xl border border-line bg-paper px-4 py-3 text-[13px]">
           <p>

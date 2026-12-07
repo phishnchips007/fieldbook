@@ -16,7 +16,9 @@ services:
   payments-api:
     <<: *tls
     image: nginx:1.29-alpine
-    volumes: ["./lab/pki/out:/pki:ro", "./lab/nginx/payments-api.conf:/etc/nginx/nginx.conf:ro"]
+    volumes: ["./lab/pki/out:/pki:ro", "./lab/nginx/payments-api.conf:/etc/nginx/nginx.conf:ro",
+              "./lab/payments/watch.sh:/watch.sh:ro", "payments-control:/etc/nginx/fieldbook"]
+    entrypoint: ["sh", "/watch.sh"]
   internal-api:
     <<: *tls
     image: nginx:1.29-alpine
@@ -53,12 +55,15 @@ services:
     command: ["uvicorn", "fieldbook.api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     ports: ["127.0.0.1:8000:8000"]  # host loopback only
     # The AI analyst uses your own key from .env (never committed); without one it stays off.
+    # Lab changes (M5) stay off unless FIELDBOOK_LAB_CHANGES_ENABLED=true is set when starting.
     environment: [FIELDBOOK_DATABASE_URL=postgresql://fieldbook:fieldbook@db/fieldbook,
+                  "FIELDBOOK_LAB_CHANGES_ENABLED=${FIELDBOOK_LAB_CHANGES_ENABLED:-false}",
                   "ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}", "FIELDBOOK_MODEL=${FIELDBOOK_MODEL:-claude-opus-5-5}"]
     networks: [lab, app]
     mem_limit: 256m
     depends_on: {db: {condition: service_healthy}}
-    volumes: [".:/app:ro", "./lab/pki/out/ca.crt:/ca/ca.crt:ro"]
+    # payments-control is the only writable lab path: the one file the lab controller may change.
+    volumes: [".:/app:ro", "./lab/pki/out/ca.crt:/ca/ca.crt:ro", "payments-control:/lab/payments-api"]
   scanner:  # CLI: `make scan`
     build: {context: ., dockerfile: lab/app/Dockerfile}
     entrypoint: ["python", "-m", "fieldbook.cli"]
@@ -77,3 +82,4 @@ networks:
 
 volumes:
   fieldbook-db: {}
+  payments-control: {}

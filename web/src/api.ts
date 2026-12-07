@@ -135,6 +135,45 @@ export type RecommendationEval = {
   summary: { baseline: EvalSummary; analyst?: EvalSummary }
 }
 
+export type Benchmark = { handshakes: number; succeeded: number; failed: number; median_ms: number; p95_ms: number; samples_ms: number[] }
+export type GridRow = { client: string; library: string; version?: string; group: string | null; error: string | null; bytes_read: number | null; bytes_written: number | null }
+export type Measured = { at: string; grid: GridRow[] }
+export type Comparison = { classical: Benchmark; hybrid: Benchmark; rounds: { classical: number; hybrid: number }[]; per_round: number; machine?: { arch: string; cpus: number; kernel: string; python: string; openssl: string } }
+export type LabChange = {
+  id: string
+  target: string
+  from: 'classical' | 'hybrid'
+  to: 'classical' | 'hybrid'
+  state: 'proposed' | 'running' | 'applied' | 'failed' | 'rolled-back'
+  proposed_at: string
+  lines: { from: string; to: string }
+  approved?: { by: string; at: string }
+  rollback?: { by: string; at: string }
+  before?: Measured
+  after?: Measured
+  benchmark?: Comparison
+  rescan?: Observation[]
+  gaps?: string[]
+  error?: string
+  finished_at?: string
+  rolled_back_at?: string
+  rollback_group?: string
+}
+export type LabStatus = { seq: number; line: string; ok: boolean; message: string; at: string; profile: 'classical' | 'hybrid' | null }
+export type LabState = { enabled: boolean; target: string; status: LabStatus | null; change: LabChange | null }
+export type LabStep = { step: string; at: string; [k: string]: unknown }
+
+async function post<T>(path: string, body?: object): Promise<T> {
+  const r = await fetch(path, {
+    method: 'POST',
+    headers: { 'X-Fieldbook-Client': 'web', 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  const out = await r.json()
+  if (!r.ok) throw new Error(typeof out.detail === 'string' ? out.detail : `${path}: ${r.status}`)
+  return out
+}
+
 async function get<T>(path: string): Promise<T | null> {
   const r = await fetch(path)
   if (r.status === 404) return null
@@ -165,6 +204,19 @@ export const api = {
     return () => es.close()
   },
   topology: (scanId: string) => get<Topology>(`/api/scans/${scanId}/topology`),
+  lab: () => get<LabState>('/api/lab'),
+  labChange: (id: string) => get<LabChange>(`/api/lab/changes/${id}`),
+  propose: () => post<LabChange>('/api/lab/changes'),
+  approve: (id: string, approver: string) => post<LabChange>(`/api/lab/changes/${id}/approve`, { approver }),
+  rollback: (id: string, approver: string) => post<LabChange>(`/api/lab/changes/${id}/rollback`, { approver }),
+  /** Each step of a change or rollback; calls onEnd once it is done or fails. */
+  followLab(id: string, run: 'apply' | 'rollback', onStep: (s: LabStep) => void, onEnd: (failed: string | null) => void): () => void {
+    const es = new EventSource(`/api/lab/changes/${id}/events?run=${run}`)
+    es.addEventListener('lab_step', (m) => onStep(JSON.parse((m as MessageEvent).data).data))
+    es.addEventListener('lab_done', () => (es.close(), onEnd(null)))
+    es.addEventListener('lab_failed', (m) => (es.close(), onEnd(JSON.parse((m as MessageEvent).data).data.reason)))
+    return () => es.close()
+  },
   recommendationEval: () => get<RecommendationEval>('/api/evaluation/recommendation'),
   rules: () => get<Rule[]>('/api/rules').then((r) => r ?? []),
   evidence: (scanId: string, id: string) => get<Evidence>(`/api/scans/${scanId}/evidence/${encodeURIComponent(id)}`),

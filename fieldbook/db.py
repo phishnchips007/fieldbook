@@ -61,6 +61,12 @@ CREATE TABLE IF NOT EXISTS analyses (
   created_at timestamptz NOT NULL DEFAULT now(),
   report jsonb NOT NULL
 );
+-- Migration lab changes (SPEC §10): proposal, approval, measurements, outcome, rollback.
+CREATE TABLE IF NOT EXISTS lab_changes (
+  id text PRIMARY KEY,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  record jsonb NOT NULL
+);
 """
 
 
@@ -74,6 +80,10 @@ def init() -> None:
         # A scan left "running" by a restart never finishes; say so instead of showing it forever.
         c.execute(
             "UPDATE scans SET status = 'failed', finished_at = now() WHERE status = 'running'"
+        )
+        c.execute(
+            """UPDATE lab_changes SET record = record || '{"state": "failed",
+               "error": "interrupted by a restart"}' WHERE record->>'state' = 'running'"""
         )
 
 
@@ -225,6 +235,29 @@ def latest_analysis(scan_id: str) -> dict | None:
             "SELECT report FROM analyses WHERE scan_id = %s ORDER BY id DESC LIMIT 1", (scan_id,)
         ).fetchone()
     return row and row["report"]
+
+
+def save_change(record: dict) -> None:
+    with connect() as c:
+        c.execute(
+            """INSERT INTO lab_changes (id, record) VALUES (%s, %s)
+               ON CONFLICT (id) DO UPDATE SET record = EXCLUDED.record""",
+            (record["id"], Jsonb(record)),
+        )
+
+
+def get_change(change_id: str) -> dict | None:
+    with connect() as c:
+        row = c.execute("SELECT record FROM lab_changes WHERE id = %s", (change_id,)).fetchone()
+    return row and row["record"]
+
+
+def latest_change() -> dict | None:
+    with connect() as c:
+        row = c.execute(
+            "SELECT record FROM lab_changes ORDER BY created_at DESC LIMIT 1"
+        ).fetchone()
+    return row and row["record"]
 
 
 def to_json(obj) -> str:

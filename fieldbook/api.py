@@ -13,8 +13,9 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
-from fieldbook import db
+from fieldbook import db, lab
 from fieldbook.agents.analyst import analyse
 from fieldbook.agents.baseline import baseline
 from fieldbook.agents.claims import review
@@ -33,6 +34,7 @@ ASSETS = os.environ.get("FIELDBOOK_ASSETS", DEFAULT_ASSETS)
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
 _scan_lock = threading.Lock()  # one scan at a time
 _analysis_lock = threading.Lock()
+_lab_lock = threading.Lock()  # one lab change (or rollback) at a time
 
 
 @asynccontextmanager
@@ -227,6 +229,128 @@ def recommendation_eval():
     if not path.exists():
         raise HTTPException(404, "no recommendation eval has been run")
     return json.loads(path.read_text())
+
+
+# ---- migration lab (SPEC §10) -----------------------------------------------------------------
+
+
+class Approval(BaseModel):
+    approver: str = Field(min_length=1, max_length=80)  # recorded with the change, never inferred
+
+
+@app.get("/api/lab")
+def lab_state():
+    """Whether changes are on, what payments-api runs right now, and the newest change."""
+    return {"enabled": lab.enabled(), "target": lab.TARGET, "status": lab.status(),
+            "profiles": lab.PROFILES, "change": db.latest_change()}  # fmt: skip
+
+
+@app.post("/api/lab/changes", status_code=201)
+def propose_change():
+    """Propose the one change the lab knows: payments-api from classical to hybrid key exchange.
+    Nothing is applied until a person approves it."""
+    _lab_enabled()
+    current = (lab.status() or {}).get("profile")
+    if current != "classical":
+        raise HTTPException(
+            409, f"payments-api is not on the classical line (now: {current}); roll back first"
+        )
+    latest = db.latest_change()
+    if latest and latest["state"] in ("proposed", "running"):
+        return latest  # one open proposal at a time
+    change = {"id": f"change-{new_scan_id().removeprefix('scan-')}", "target": lab.TARGET,
+              "from": "classical", "to": "hybrid", "state": "proposed", "proposed_at": now(),
+              "lines": {"from": lab.line("classical").strip(), "to": lab.line("hybrid").strip()}}  # fmt: skip
+    db.save_change(change)
+    db.add_event(None, "lab_proposed", lab.TARGET, {"run_id": change["id"]})
+    return change
+
+
+@app.post("/api/lab/changes/{change_id}/approve", status_code=202)
+def approve_change(change_id: str, body: Approval):
+    """A person approves a pending change: recorded, then applied and verified in the background."""
+    return _lab_run(change_id, body.approver, "proposed", "approved", lab.run_change)
+
+
+@app.post("/api/lab/changes/{change_id}/rollback", status_code=202)
+def rollback_change(change_id: str, body: Approval):
+    """Put payments-api back on its original line, and check it negotiates classically again."""
+    return _lab_run(change_id, body.approver, "applied", "rollback_requested", lab.rollback)
+
+
+@app.get("/api/lab/changes/{change_id}")
+def lab_change(change_id: str):
+    change = db.get_change(change_id)
+    if not change:
+        raise HTTPException(404, "no lab change with that id")
+    return change
+
+
+@app.get("/api/lab/changes/{change_id}/events")
+async def lab_events(change_id: str, request: Request, run: str = "apply"):
+    """Each step of the change (run=apply) or its rollback (run=rollback) as it happens, until it
+    is done or fails. Separate streams, so following one never stops at the other's end."""
+    if run not in ("apply", "rollback"):
+        raise HTTPException(422, "run must be apply or rollback")
+    run_id = _run_id(change_id, run)
+    return _sse(
+        request, lambda after: db.run_events_after(run_id, after), {"lab_done", "lab_failed"}
+    )
+
+
+def _run_id(change_id: str, run: str) -> str:
+    return change_id if run == "apply" else f"{change_id}-rollback"
+
+
+def _lab_enabled() -> None:
+    if not lab.enabled():
+        raise HTTPException(
+            403, "lab changes are off: start with FIELDBOOK_LAB_CHANGES_ENABLED=true"
+        )
+
+
+def _lab_run(change_id: str, approver: str, needs: str, kind: str, work) -> dict:
+    _lab_enabled()
+    change = db.get_change(change_id)
+    if not change:
+        raise HTTPException(404, "no lab change with that id")
+    if change["state"] != needs:
+        raise HTTPException(409, f"this change is {change['state']}, not {needs}")
+    if not _lab_lock.acquire(blocking=False):
+        raise HTTPException(409, "another lab change is in progress")
+    who = {"by": approver.strip(), "at": now()}
+    change = (
+        change
+        | ({"approved": who} if needs == "proposed" else {"rollback": who})
+        | {"state": "running"}
+    )
+    run_id = _run_id(change_id, "apply" if needs == "proposed" else "rollback")
+    try:
+        db.save_change(change)
+        db.add_event(None, f"lab_{kind}", lab.TARGET, {"run_id": run_id} | who)
+        threading.Thread(target=_lab_work, args=(change, work, run_id), daemon=True).start()
+    except Exception:
+        _lab_lock.release()
+        raise
+    return change
+
+
+def _lab_work(change: dict, work, run_id: str) -> None:
+    emit = lambda kind, data: db.add_event(None, kind, lab.TARGET, {"run_id": run_id} | data)  # noqa: E731
+    try:
+        done = work(change, emit)
+        db.save_change(done)
+        emit("lab_done", {"state": done["state"]})
+    except Exception as e:  # noqa: BLE001 - recorded and shown, never silently lost
+        reason = str(e) if isinstance(e, lab.LabError) else f"{type(e).__name__}: {e}"
+        # A failed rollback leaves the change applied, so the button stays; a failed change
+        # leaves whatever payments-api reports, shown on the page.
+        db.save_change(
+            change | {"state": "applied" if "rollback" in change else "failed", "error": reason}
+        )
+        emit("lab_failed", {"reason": reason})
+    finally:
+        _lab_lock.release()
 
 
 @app.get("/api/scans/{scan_id}/events")

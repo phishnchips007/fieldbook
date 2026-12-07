@@ -97,3 +97,39 @@ Both are defensible, and the single call's answer follows the analyst's own rule
 With accuracy tied, the team costs **2.3 times as much** per run ($0.70 vs $0.30), sends **3.2 times the input tokens** (the instructions and standards go to every worker), makes 9 calls instead of 1, has 4 times the first-draft rejection rate, and writes 61 sentences per run instead of 38 (more to read, nothing more correct). That is "matches it at higher cost", which the D4 rule says to drop.
 
 **What the team does better:** speed. Workers run side by side, so the wait is the slowest worker (34 to 42 s) instead of one long call (93 to 108 s). If waiting ever matters more than cost, for example a lab of 50 services that no longer fits one prompt, this is the design to revisit. The code, its tests (`tests/test_team.py`) and the recordings stay in the repository as the evidence. The app and the Agent activity page use the single analyst only.
+
+## Migration lab: payments-api to hybrid key exchange (M5)
+
+Measured 2026-12-07 on the owner's laptop (Apple silicon, Docker Desktop; inside the API container: aarch64, Python 3.12.16, OpenSSL 3.5.10). No model calls, no cost. Every run is stored with its change in the `lab_changes` table and shown on the Verification lab page.
+
+**The change verified every time.** After approval, payments-api reloaded with `ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;`, and the survey's own scanner negotiated `X25519MLKEM768`. After rollback it negotiated `X25519` again. A deliberately broken line (`ssl_ecdh_curve NOPE;`) was refused by `nginx -t`, and the watcher kept the last good config.
+
+**Client compatibility.** Each client made one HTTPS request before and after; the group is the one payments-api reported.
+
+| Client | Before | After |
+|---|---|---|
+| OpenSSL 3.5.10 `s_client` | X25519 | X25519MLKEM768 |
+| OpenSSL 3.0.19 `s_client` (no ML-KEM) | X25519 | X25519 (falls back and keeps working) |
+| Go 1.25.14 `net/http` | X25519 | X25519MLKEM768 |
+| Python 3.12 `ssl` (OpenSSL 3.5) | X25519 | X25519MLKEM768 |
+| curl 8.14.1 (OpenSSL 3.5) | X25519 | X25519MLKEM768 |
+
+**Bytes on the wire** (OpenSSL's own count for the whole handshake, same in every run):
+
+| Client | Read before → after | Written before → after |
+|---|---|---|
+| OpenSSL 3.5 | 2,826 → 3,914 (+1,088) | 1,625 → 1,625 |
+| OpenSSL 3.0 | 2,826 → 2,838 | 398 → 398 |
+
+The +1,088 bytes read is the ML-KEM-768 ciphertext in the server's reply. A modern client writes 1,625 bytes even *before* the change, against 398 for OpenSSL 3.0: OpenSSL 3.5 sends its 1,216-byte ML-KEM key share up front, so clients already pay their half of the cost whether or not the server uses it.
+
+**Handshake time: within noise on this machine.** Full handshakes take about 1.2–1.7 ms over the lab's Docker network. Medians for hybrid minus classical:
+
+| Method | Runs | Hybrid minus classical |
+|---|---|---|
+| One before-then-after pair of 500 each | 3 | +0.18, +0.09, −0.11 ms |
+| 5 alternating rounds of 100 each (the method now used, D17) | 3 | +0.44 (slower in 5 of 5 rounds), +0.25 (4 of 5), −0.15 (faster in 4 of 5) |
+
+Single pairs even flipped sign, which is why the lab now alternates. Alternating runs still landed on both sides of zero, so the honest reading is that on localhost the time cost of hybrid key exchange is smaller than this laptop's run-to-run variation. The Verification lab page reports each run as measured, with every round's medians, and says so. The bytes are the cost that repeats.
+
+**Not measured:** server CPU and memory (it would need the Docker socket, see D16), real network latency (everything is on one machine), and clients outside these five.
