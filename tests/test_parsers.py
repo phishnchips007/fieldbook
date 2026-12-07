@@ -81,3 +81,34 @@ def test_ssh_modern_server():
 def test_ssh_unreachable():
     p = ssh.parse("ssh: connect to host 172.30.0.9 port 22: Connection refused\n")
     assert not p["completed"] and "refused" in p["error"]
+
+
+def _replay(monkeypatch, module, transcript: str) -> None:
+    """Every probe "prints" the recorded transcript, so a whole scan runs without a network."""
+
+    def fake(target, probe, cmd, timeout, stdin=""):
+        return Evidence(f"ev-{target}-{probe}", target, probe, cmd, transcript, "h", "t", 1, 0)
+
+    monkeypatch.setattr(module, "run_probe", fake)
+
+
+def test_a_whole_tls_scan_builds_observations_from_a_transcript(monkeypatch):
+    from fieldbook.scope import Target
+
+    _replay(monkeypatch, tls, read("tls-edge-gateway.txt"))
+    _, obs = tls.scan(Target("edge-gateway", 443, "tls", "public"), "127.0.0.1", "ca.crt")
+    kex = obs[0]
+    assert (kex.id, kex.algorithm, kex.params["protocol"]) == (
+        "ob-edge-gateway-key_exchange-1", "X25519MLKEM768", "TLSv1.3",
+    )  # fmt: skip
+    assert [o.function for o in obs][:5] == list(tls.MAIN_FUNCTIONS[:4]) + ["symmetric"]
+    assert kex.params["supported_groups"] == ["X25519MLKEM768"]
+
+
+def test_a_whole_ssh_scan_builds_observations_from_a_transcript(monkeypatch):
+    from fieldbook.scope import Target
+
+    _replay(monkeypatch, ssh, read("ssh-bastion.txt"))
+    _, obs = ssh.scan(Target("bastion", 22, "ssh", "internal"), "127.0.0.1")
+    assert obs[0].id == "ob-bastion-key_exchange-1" and obs[0].status == "observed"
+    assert {o.function for o in obs} == set(ssh.MAIN_FUNCTIONS) | {"key_exchange_supported"}

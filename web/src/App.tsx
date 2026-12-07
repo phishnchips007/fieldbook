@@ -3,13 +3,20 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, type Observation, type Rule, type Scan, type ScanSummary } from './api'
 import { Drawer } from './Drawer'
 import { Inventory } from './Inventory'
+import { Migration } from './Migration'
 import { apply, startLive, type Live } from './LiveScan'
 import { Overview } from './Overview'
 import { BrandMark, SketchDefs } from './Sketch'
 
 const PAGES = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'inventory', label: 'Inventory' },
+  { id: 'overview', label: 'Overview', title: null, sub: null },
+  { id: 'inventory', label: 'Inventory', title: 'Inventory', sub: 'Every observation from the latest survey, with the evidence it came from.' },
+  {
+    id: 'migration',
+    label: 'Migration',
+    title: 'Migration plan',
+    sub: 'What to change first, in two separate lanes. Every sentence links to its evidence.',
+  },
 ] as const
 type Page = (typeof PAGES)[number]['id']
 
@@ -26,6 +33,7 @@ function usePage(): Page {
 
 export function App() {
   const page = usePage()
+  const current = PAGES.find((p) => p.id === page)!
   const [scan, setScan] = useState<Scan | null>(null)
   const [history, setHistory] = useState<ScanSummary[]>([])
   const [rules, setRules] = useState<Rule[]>([])
@@ -54,13 +62,7 @@ export function App() {
     try {
       const id = await api.startScan()
       setLive(startLive(id))
-      const stop = api.follow(id, (e) => {
-        setLive((l) => (l ? apply(l, e) : l))
-        if (e.kind === 'scan_saved' || e.kind === 'scan_failed') {
-          stop()
-          void load()
-        }
-      })
+      api.follow(id, (e) => setLive((l) => (l ? apply(l, e) : l)), () => void load())
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Scan failed to start')
     }
@@ -99,10 +101,10 @@ export function App() {
       </header>
 
       <main className="flex-1 py-8">
-        {page === 'inventory' && (
+        {current.title && (
           <div className="mb-6">
-            <h1 className="font-serif text-4xl font-normal tracking-[-0.02em]">Inventory</h1>
-            <p className="mt-2">Every observation from the latest survey, with the evidence it came from.</p>
+            <h1 className="font-serif text-4xl font-normal tracking-[-0.02em]">{current.title}</h1>
+            <p className="mt-2">{current.sub}</p>
           </div>
         )}
         {error && <p role="alert" className="mb-4 rounded-xl border border-exposure/30 bg-exposure/5 px-4 py-3 text-fg">{error}</p>}
@@ -115,8 +117,10 @@ export function App() {
         {state === 'ready' &&
           (page === 'overview' ? (
             <Overview scan={scan} history={history} live={live} onOpen={setOpen} onRun={run} running={running} />
-          ) : (
+          ) : page === 'inventory' ? (
             <Inventory scan={scan} onOpen={setOpen} />
+          ) : (
+            <Migration scan={scan} onOpen={setOpen} />
           ))}
       </main>
 

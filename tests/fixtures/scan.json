@@ -1,0 +1,1142 @@
+{
+ "scan_id": "scan-20261207T023752-e88a9e",
+ "started_at": "2026-12-07T02:37:52.535+00:00",
+ "tools": {
+  "fieldbook": "0.1.0",
+  "openssl": "OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)",
+  "openssh": "OpenSSH_10.0p2, OpenSSL 3.5.10 1 Dec 2026"
+ },
+ "targets": [
+  {
+   "name": "edge-gateway",
+   "port": 443,
+   "protocol": "tls",
+   "zone": "public",
+   "ip": "172.30.0.7",
+   "error": null
+  },
+  {
+   "name": "payments-api",
+   "port": 443,
+   "protocol": "tls",
+   "zone": "public",
+   "ip": "172.30.0.6",
+   "error": null
+  },
+  {
+   "name": "auth-service",
+   "port": 8443,
+   "protocol": "tls",
+   "zone": "internal",
+   "ip": "172.30.0.4",
+   "error": null
+  },
+  {
+   "name": "internal-api",
+   "port": 8443,
+   "protocol": "tls",
+   "zone": "internal",
+   "ip": "172.30.0.8",
+   "error": null
+  },
+  {
+   "name": "legacy-reports",
+   "port": 8443,
+   "protocol": "tls",
+   "zone": "internal",
+   "ip": "172.30.0.5",
+   "error": null
+  },
+  {
+   "name": "ledger-db",
+   "port": 5432,
+   "protocol": "tls",
+   "zone": "internal",
+   "ip": null,
+   "error": "ledger-db did not resolve: Name does not resolve"
+  },
+  {
+   "name": "bastion",
+   "port": 22,
+   "protocol": "ssh",
+   "zone": "public",
+   "ip": "172.30.0.2",
+   "error": null
+  },
+  {
+   "name": "old-bastion",
+   "port": 22,
+   "protocol": "ssh",
+   "zone": "internal",
+   "ip": "172.30.0.3",
+   "error": null
+  }
+ ],
+ "evidence": [],
+ "observations": [
+  {
+   "id": "ob-payments-api-key_exchange-1",
+   "target": "payments-api",
+   "protocol": "tls",
+   "function": "key_exchange",
+   "algorithm": "X25519",
+   "evidence_id": "ev-payments-api-tls-default-0e16935b",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.3",
+    "bytes_read": 1689,
+    "bytes_written": 1625,
+    "supported_groups": [
+     "X25519",
+     "P-256"
+    ],
+    "rejected_groups": [
+     "X25519MLKEM768",
+     "SecP256r1MLKEM768",
+     "SecP384r1MLKEM1024",
+     "MLKEM512",
+     "MLKEM768",
+     "MLKEM1024",
+     "X448",
+     "P-384",
+     "P-521"
+    ]
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-payments-api-server_auth-2",
+   "target": "payments-api",
+   "protocol": "tls",
+   "function": "server_auth",
+   "algorithm": "rsa_pss_rsae_sha256",
+   "evidence_id": "ev-payments-api-tls-default-0e16935b",
+   "status": "observed",
+   "params": {},
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "SIG-CLASSICAL"
+  },
+  {
+   "id": "ob-payments-api-cert_key-3",
+   "target": "payments-api",
+   "protocol": "tls",
+   "function": "cert_key",
+   "algorithm": "RSA-2048",
+   "evidence_id": "ev-payments-api-tls-default-0e16935b",
+   "status": "observed",
+   "params": {
+    "subject_cn": "payments-api",
+    "san": [
+     "payments-api"
+    ],
+    "not_before": "2026-12-07T02:36:52+00:00",
+    "not_after": "2027-03-07T02:36:52+00:00",
+    "serial": "442976f74f70210f5680385c5e4b71e5942e52df",
+    "chain_length": 1,
+    "verified": true,
+    "verify_message": "OK"
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "SIG-CLASSICAL"
+  },
+  {
+   "id": "ob-payments-api-cert_signature-4",
+   "target": "payments-api",
+   "protocol": "tls",
+   "function": "cert_signature",
+   "algorithm": "sha256WithRSAEncryption",
+   "evidence_id": "ev-payments-api-tls-default-0e16935b",
+   "status": "observed",
+   "params": {
+    "issuer_cn": "Fieldbook Lab Test CA"
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "SIG-CLASSICAL"
+  },
+  {
+   "id": "ob-payments-api-symmetric-5",
+   "target": "payments-api",
+   "protocol": "tls",
+   "function": "symmetric",
+   "algorithm": "TLS_AES_256_GCM_SHA384",
+   "evidence_id": "ev-payments-api-tls-default-0e16935b",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.3"
+   },
+   "note": null,
+   "classification": "symmetric-review",
+   "rule": "SYM-1"
+  },
+  {
+   "id": "ob-payments-api-key_exchange_supported-6",
+   "target": "payments-api",
+   "protocol": "tls",
+   "function": "key_exchange_supported",
+   "algorithm": "X25519",
+   "evidence_id": "ev-payments-api-tls-group-X25519-db393e39",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.3"
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-payments-api-key_exchange_supported-7",
+   "target": "payments-api",
+   "protocol": "tls",
+   "function": "key_exchange_supported",
+   "algorithm": "P-256",
+   "evidence_id": "ev-payments-api-tls-group-P-256-2b3d026d",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.3"
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-edge-gateway-key_exchange-1",
+   "target": "edge-gateway",
+   "protocol": "tls",
+   "function": "key_exchange",
+   "algorithm": "X25519MLKEM768",
+   "evidence_id": "ev-edge-gateway-tls-default-054cd0d1",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.3",
+    "bytes_read": 2389,
+    "bytes_written": 1625,
+    "supported_groups": [
+     "X25519MLKEM768",
+     "X25519",
+     "P-256"
+    ],
+    "rejected_groups": [
+     "SecP256r1MLKEM768",
+     "SecP384r1MLKEM1024",
+     "MLKEM512",
+     "MLKEM768",
+     "MLKEM1024",
+     "X448",
+     "P-384",
+     "P-521"
+    ]
+   },
+   "note": null,
+   "classification": "hybrid-pq",
+   "rule": "KEX-HYBRID-NIST"
+  },
+  {
+   "id": "ob-edge-gateway-server_auth-2",
+   "target": "edge-gateway",
+   "protocol": "tls",
+   "function": "server_auth",
+   "algorithm": "ecdsa_secp256r1_sha256",
+   "evidence_id": "ev-edge-gateway-tls-default-054cd0d1",
+   "status": "observed",
+   "params": {},
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "SIG-CLASSICAL"
+  },
+  {
+   "id": "ob-edge-gateway-cert_key-3",
+   "target": "edge-gateway",
+   "protocol": "tls",
+   "function": "cert_key",
+   "algorithm": "ECDSA-P-256",
+   "evidence_id": "ev-edge-gateway-tls-default-054cd0d1",
+   "status": "observed",
+   "params": {
+    "subject_cn": "edge-gateway",
+    "san": [
+     "edge-gateway"
+    ],
+    "not_before": "2026-12-07T02:36:52+00:00",
+    "not_after": "2027-03-07T02:36:52+00:00",
+    "serial": "442976f74f70210f5680385c5e4b71e5942e52de",
+    "chain_length": 1,
+    "verified": true,
+    "verify_message": "OK"
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "SIG-CLASSICAL"
+  },
+  {
+   "id": "ob-edge-gateway-cert_signature-4",
+   "target": "edge-gateway",
+   "protocol": "tls",
+   "function": "cert_signature",
+   "algorithm": "sha256WithRSAEncryption",
+   "evidence_id": "ev-edge-gateway-tls-default-054cd0d1",
+   "status": "observed",
+   "params": {
+    "issuer_cn": "Fieldbook Lab Test CA"
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "SIG-CLASSICAL"
+  },
+  {
+   "id": "ob-edge-gateway-symmetric-5",
+   "target": "edge-gateway",
+   "protocol": "tls",
+   "function": "symmetric",
+   "algorithm": "TLS_AES_256_GCM_SHA384",
+   "evidence_id": "ev-edge-gateway-tls-default-054cd0d1",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.3"
+   },
+   "note": null,
+   "classification": "symmetric-review",
+   "rule": "SYM-1"
+  },
+  {
+   "id": "ob-edge-gateway-key_exchange_supported-6",
+   "target": "edge-gateway",
+   "protocol": "tls",
+   "function": "key_exchange_supported",
+   "algorithm": "X25519MLKEM768",
+   "evidence_id": "ev-edge-gateway-tls-group-X25519MLKEM768-132e9f5a",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.3"
+   },
+   "note": null,
+   "classification": "hybrid-pq",
+   "rule": "KEX-HYBRID-NIST"
+  },
+  {
+   "id": "ob-edge-gateway-key_exchange_supported-7",
+   "target": "edge-gateway",
+   "protocol": "tls",
+   "function": "key_exchange_supported",
+   "algorithm": "X25519",
+   "evidence_id": "ev-edge-gateway-tls-group-X25519-8d7ed117",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.3"
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-edge-gateway-key_exchange_supported-8",
+   "target": "edge-gateway",
+   "protocol": "tls",
+   "function": "key_exchange_supported",
+   "algorithm": "P-256",
+   "evidence_id": "ev-edge-gateway-tls-group-P-256-97bbc2d2",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.3"
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-internal-api-key_exchange-1",
+   "target": "internal-api",
+   "protocol": "tls",
+   "function": "key_exchange",
+   "algorithm": "P-256",
+   "evidence_id": "ev-internal-api-tls-default-2315ec1a",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.2",
+    "bytes_read": 1839,
+    "bytes_written": 1671,
+    "supported_groups": [
+     "P-256"
+    ],
+    "rejected_groups": [
+     "X25519MLKEM768",
+     "SecP256r1MLKEM768",
+     "SecP384r1MLKEM1024",
+     "MLKEM512",
+     "MLKEM768",
+     "MLKEM1024",
+     "X25519",
+     "X448",
+     "P-384",
+     "P-521"
+    ]
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-internal-api-server_auth-2",
+   "target": "internal-api",
+   "protocol": "tls",
+   "function": "server_auth",
+   "algorithm": "rsa_pss_rsae_sha256",
+   "evidence_id": "ev-internal-api-tls-default-2315ec1a",
+   "status": "observed",
+   "params": {},
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "SIG-CLASSICAL"
+  },
+  {
+   "id": "ob-internal-api-cert_key-3",
+   "target": "internal-api",
+   "protocol": "tls",
+   "function": "cert_key",
+   "algorithm": "RSA-2048",
+   "evidence_id": "ev-internal-api-tls-default-2315ec1a",
+   "status": "observed",
+   "params": {
+    "subject_cn": "internal-api",
+    "san": [
+     "internal-api"
+    ],
+    "not_before": "2026-12-07T02:36:53+00:00",
+    "not_after": "2027-03-07T02:36:53+00:00",
+    "serial": "442976f74f70210f5680385c5e4b71e5942e52e1",
+    "chain_length": 1,
+    "verified": true,
+    "verify_message": "OK"
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "SIG-CLASSICAL"
+  },
+  {
+   "id": "ob-internal-api-cert_signature-4",
+   "target": "internal-api",
+   "protocol": "tls",
+   "function": "cert_signature",
+   "algorithm": "sha256WithRSAEncryption",
+   "evidence_id": "ev-internal-api-tls-default-2315ec1a",
+   "status": "observed",
+   "params": {
+    "issuer_cn": "Fieldbook Lab Test CA"
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "SIG-CLASSICAL"
+  },
+  {
+   "id": "ob-internal-api-symmetric-5",
+   "target": "internal-api",
+   "protocol": "tls",
+   "function": "symmetric",
+   "algorithm": "ECDHE-RSA-AES256-GCM-SHA384",
+   "evidence_id": "ev-internal-api-tls-default-2315ec1a",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.2"
+   },
+   "note": null,
+   "classification": "symmetric-review",
+   "rule": "SYM-1"
+  },
+  {
+   "id": "ob-internal-api-key_exchange_supported-6",
+   "target": "internal-api",
+   "protocol": "tls",
+   "function": "key_exchange_supported",
+   "algorithm": "P-256",
+   "evidence_id": "ev-internal-api-tls-group-P-256-f1ddd62a",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.2"
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-ledger-db-key_exchange-1",
+   "target": "ledger-db",
+   "protocol": "tls",
+   "function": "key_exchange",
+   "algorithm": null,
+   "evidence_id": "none",
+   "status": "unknown",
+   "params": {},
+   "note": "ledger-db did not resolve: Name does not resolve",
+   "classification": "unknown",
+   "rule": "STATUS-UNKNOWN"
+  },
+  {
+   "id": "ob-ledger-db-server_auth-2",
+   "target": "ledger-db",
+   "protocol": "tls",
+   "function": "server_auth",
+   "algorithm": null,
+   "evidence_id": "none",
+   "status": "unknown",
+   "params": {},
+   "note": "ledger-db did not resolve: Name does not resolve",
+   "classification": "unknown",
+   "rule": "STATUS-UNKNOWN"
+  },
+  {
+   "id": "ob-ledger-db-cert_key-3",
+   "target": "ledger-db",
+   "protocol": "tls",
+   "function": "cert_key",
+   "algorithm": null,
+   "evidence_id": "none",
+   "status": "unknown",
+   "params": {},
+   "note": "ledger-db did not resolve: Name does not resolve",
+   "classification": "unknown",
+   "rule": "STATUS-UNKNOWN"
+  },
+  {
+   "id": "ob-ledger-db-cert_signature-4",
+   "target": "ledger-db",
+   "protocol": "tls",
+   "function": "cert_signature",
+   "algorithm": null,
+   "evidence_id": "none",
+   "status": "unknown",
+   "params": {},
+   "note": "ledger-db did not resolve: Name does not resolve",
+   "classification": "unknown",
+   "rule": "STATUS-UNKNOWN"
+  },
+  {
+   "id": "ob-ledger-db-symmetric-5",
+   "target": "ledger-db",
+   "protocol": "tls",
+   "function": "symmetric",
+   "algorithm": null,
+   "evidence_id": "none",
+   "status": "unknown",
+   "params": {},
+   "note": "ledger-db did not resolve: Name does not resolve",
+   "classification": "unknown",
+   "rule": "STATUS-UNKNOWN"
+  },
+  {
+   "id": "ob-legacy-reports-key_exchange-1",
+   "target": "legacy-reports",
+   "protocol": "tls",
+   "function": "key_exchange",
+   "algorithm": null,
+   "evidence_id": "ev-legacy-reports-tls-default-a4992d0b",
+   "status": "unsupported",
+   "params": {},
+   "note": "server only offers protocol versions the scanner refuses (older than TLS 1.2)",
+   "classification": "unsupported",
+   "rule": "STATUS-UNSUPPORTED"
+  },
+  {
+   "id": "ob-legacy-reports-server_auth-2",
+   "target": "legacy-reports",
+   "protocol": "tls",
+   "function": "server_auth",
+   "algorithm": null,
+   "evidence_id": "ev-legacy-reports-tls-default-a4992d0b",
+   "status": "unsupported",
+   "params": {},
+   "note": "server only offers protocol versions the scanner refuses (older than TLS 1.2)",
+   "classification": "unsupported",
+   "rule": "STATUS-UNSUPPORTED"
+  },
+  {
+   "id": "ob-legacy-reports-cert_key-3",
+   "target": "legacy-reports",
+   "protocol": "tls",
+   "function": "cert_key",
+   "algorithm": null,
+   "evidence_id": "ev-legacy-reports-tls-default-a4992d0b",
+   "status": "unsupported",
+   "params": {},
+   "note": "server only offers protocol versions the scanner refuses (older than TLS 1.2)",
+   "classification": "unsupported",
+   "rule": "STATUS-UNSUPPORTED"
+  },
+  {
+   "id": "ob-legacy-reports-cert_signature-4",
+   "target": "legacy-reports",
+   "protocol": "tls",
+   "function": "cert_signature",
+   "algorithm": null,
+   "evidence_id": "ev-legacy-reports-tls-default-a4992d0b",
+   "status": "unsupported",
+   "params": {},
+   "note": "server only offers protocol versions the scanner refuses (older than TLS 1.2)",
+   "classification": "unsupported",
+   "rule": "STATUS-UNSUPPORTED"
+  },
+  {
+   "id": "ob-legacy-reports-symmetric-5",
+   "target": "legacy-reports",
+   "protocol": "tls",
+   "function": "symmetric",
+   "algorithm": null,
+   "evidence_id": "ev-legacy-reports-tls-default-a4992d0b",
+   "status": "unsupported",
+   "params": {},
+   "note": "server only offers protocol versions the scanner refuses (older than TLS 1.2)",
+   "classification": "unsupported",
+   "rule": "STATUS-UNSUPPORTED"
+  },
+  {
+   "id": "ob-auth-service-key_exchange-1",
+   "target": "auth-service",
+   "protocol": "tls",
+   "function": "key_exchange",
+   "algorithm": "X25519MLKEM768",
+   "evidence_id": "ev-auth-service-tls-default-a78a9295",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.3",
+    "bytes_read": 3017,
+    "bytes_written": 1609,
+    "supported_groups": [
+     "X25519MLKEM768",
+     "X25519",
+     "P-256",
+     "P-384",
+     "P-521"
+    ],
+    "rejected_groups": [
+     "SecP256r1MLKEM768",
+     "SecP384r1MLKEM1024",
+     "MLKEM512",
+     "MLKEM768",
+     "MLKEM1024",
+     "X448"
+    ]
+   },
+   "note": null,
+   "classification": "hybrid-pq",
+   "rule": "KEX-HYBRID-NIST"
+  },
+  {
+   "id": "ob-auth-service-server_auth-2",
+   "target": "auth-service",
+   "protocol": "tls",
+   "function": "server_auth",
+   "algorithm": "rsa_pss_rsae_sha256",
+   "evidence_id": "ev-auth-service-tls-default-a78a9295",
+   "status": "observed",
+   "params": {},
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "SIG-CLASSICAL"
+  },
+  {
+   "id": "ob-auth-service-cert_key-3",
+   "target": "auth-service",
+   "protocol": "tls",
+   "function": "cert_key",
+   "algorithm": "RSA-3072",
+   "evidence_id": "ev-auth-service-tls-default-a78a9295",
+   "status": "observed",
+   "params": {
+    "subject_cn": "auth-service",
+    "san": [
+     "auth-service"
+    ],
+    "not_before": "2026-12-07T02:36:53+00:00",
+    "not_after": "2027-03-07T02:36:53+00:00",
+    "serial": "442976f74f70210f5680385c5e4b71e5942e52e0",
+    "chain_length": 1,
+    "verified": true,
+    "verify_message": "OK"
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "SIG-CLASSICAL"
+  },
+  {
+   "id": "ob-auth-service-cert_signature-4",
+   "target": "auth-service",
+   "protocol": "tls",
+   "function": "cert_signature",
+   "algorithm": "sha256WithRSAEncryption",
+   "evidence_id": "ev-auth-service-tls-default-a78a9295",
+   "status": "observed",
+   "params": {
+    "issuer_cn": "Fieldbook Lab Test CA"
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "SIG-CLASSICAL"
+  },
+  {
+   "id": "ob-auth-service-symmetric-5",
+   "target": "auth-service",
+   "protocol": "tls",
+   "function": "symmetric",
+   "algorithm": "TLS_AES_128_GCM_SHA256",
+   "evidence_id": "ev-auth-service-tls-default-a78a9295",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.3"
+   },
+   "note": null,
+   "classification": "symmetric-review",
+   "rule": "SYM-1"
+  },
+  {
+   "id": "ob-auth-service-key_exchange_supported-6",
+   "target": "auth-service",
+   "protocol": "tls",
+   "function": "key_exchange_supported",
+   "algorithm": "X25519MLKEM768",
+   "evidence_id": "ev-auth-service-tls-group-X25519MLKEM768-620a8257",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.3"
+   },
+   "note": null,
+   "classification": "hybrid-pq",
+   "rule": "KEX-HYBRID-NIST"
+  },
+  {
+   "id": "ob-auth-service-key_exchange_supported-7",
+   "target": "auth-service",
+   "protocol": "tls",
+   "function": "key_exchange_supported",
+   "algorithm": "X25519",
+   "evidence_id": "ev-auth-service-tls-group-X25519-00577462",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.3"
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-auth-service-key_exchange_supported-8",
+   "target": "auth-service",
+   "protocol": "tls",
+   "function": "key_exchange_supported",
+   "algorithm": "P-256",
+   "evidence_id": "ev-auth-service-tls-group-P-256-631aca1c",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.3"
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-auth-service-key_exchange_supported-9",
+   "target": "auth-service",
+   "protocol": "tls",
+   "function": "key_exchange_supported",
+   "algorithm": "P-384",
+   "evidence_id": "ev-auth-service-tls-group-P-384-18e29058",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.3"
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-auth-service-key_exchange_supported-10",
+   "target": "auth-service",
+   "protocol": "tls",
+   "function": "key_exchange_supported",
+   "algorithm": "P-521",
+   "evidence_id": "ev-auth-service-tls-group-P-521-a23f9a9f",
+   "status": "observed",
+   "params": {
+    "protocol": "TLSv1.3"
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-old-bastion-key_exchange-1",
+   "target": "old-bastion",
+   "protocol": "ssh",
+   "function": "key_exchange",
+   "algorithm": "curve25519-sha256",
+   "evidence_id": "ev-old-bastion-ssh-kexinit-c7f95bf2",
+   "status": "observed",
+   "params": {
+    "software": "OpenSSH_10.0",
+    "supported": [
+     "curve25519-sha256",
+     "ecdh-sha2-nistp256"
+    ]
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-old-bastion-key_exchange_supported-2",
+   "target": "old-bastion",
+   "protocol": "ssh",
+   "function": "key_exchange_supported",
+   "algorithm": "curve25519-sha256",
+   "evidence_id": "ev-old-bastion-ssh-kexinit-c7f95bf2",
+   "status": "observed",
+   "params": {},
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-old-bastion-key_exchange_supported-3",
+   "target": "old-bastion",
+   "protocol": "ssh",
+   "function": "key_exchange_supported",
+   "algorithm": "ecdh-sha2-nistp256",
+   "evidence_id": "ev-old-bastion-ssh-kexinit-c7f95bf2",
+   "status": "observed",
+   "params": {},
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-old-bastion-host_key-4",
+   "target": "old-bastion",
+   "protocol": "ssh",
+   "function": "host_key",
+   "algorithm": "rsa-sha2-512",
+   "evidence_id": "ev-old-bastion-ssh-kexinit-c7f95bf2",
+   "status": "observed",
+   "params": {
+    "key_type": "ssh-rsa",
+    "fingerprint": "SHA256:anGSMgg7DPEDZqhoOIbpeERnp+wv4SliS7Sl6GKLKe4",
+    "offered": [
+     "rsa-sha2-512",
+     "rsa-sha2-256"
+    ]
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "SIG-CLASSICAL"
+  },
+  {
+   "id": "ob-old-bastion-symmetric-5",
+   "target": "old-bastion",
+   "protocol": "ssh",
+   "function": "symmetric",
+   "algorithm": "chacha20-poly1305@openssh.com",
+   "evidence_id": "ev-old-bastion-ssh-kexinit-c7f95bf2",
+   "status": "observed",
+   "params": {},
+   "note": null,
+   "classification": "symmetric-review",
+   "rule": "SYM-1"
+  },
+  {
+   "id": "ob-bastion-key_exchange-1",
+   "target": "bastion",
+   "protocol": "ssh",
+   "function": "key_exchange",
+   "algorithm": "mlkem768x25519-sha256",
+   "evidence_id": "ev-bastion-ssh-kexinit-47079959",
+   "status": "observed",
+   "params": {
+    "software": "OpenSSH_10.0",
+    "supported": [
+     "mlkem768x25519-sha256",
+     "sntrup761x25519-sha512",
+     "sntrup761x25519-sha512@openssh.com",
+     "curve25519-sha256",
+     "curve25519-sha256@libssh.org",
+     "ecdh-sha2-nistp256",
+     "ecdh-sha2-nistp384",
+     "ecdh-sha2-nistp521"
+    ]
+   },
+   "note": null,
+   "classification": "hybrid-pq",
+   "rule": "KEX-HYBRID-NIST"
+  },
+  {
+   "id": "ob-bastion-key_exchange_supported-2",
+   "target": "bastion",
+   "protocol": "ssh",
+   "function": "key_exchange_supported",
+   "algorithm": "mlkem768x25519-sha256",
+   "evidence_id": "ev-bastion-ssh-kexinit-47079959",
+   "status": "observed",
+   "params": {},
+   "note": null,
+   "classification": "hybrid-pq",
+   "rule": "KEX-HYBRID-NIST"
+  },
+  {
+   "id": "ob-bastion-key_exchange_supported-3",
+   "target": "bastion",
+   "protocol": "ssh",
+   "function": "key_exchange_supported",
+   "algorithm": "sntrup761x25519-sha512",
+   "evidence_id": "ev-bastion-ssh-kexinit-47079959",
+   "status": "observed",
+   "params": {},
+   "note": null,
+   "classification": "hybrid-pq",
+   "rule": "KEX-HYBRID-OTHER"
+  },
+  {
+   "id": "ob-bastion-key_exchange_supported-4",
+   "target": "bastion",
+   "protocol": "ssh",
+   "function": "key_exchange_supported",
+   "algorithm": "sntrup761x25519-sha512@openssh.com",
+   "evidence_id": "ev-bastion-ssh-kexinit-47079959",
+   "status": "observed",
+   "params": {},
+   "note": null,
+   "classification": "hybrid-pq",
+   "rule": "KEX-HYBRID-OTHER"
+  },
+  {
+   "id": "ob-bastion-key_exchange_supported-5",
+   "target": "bastion",
+   "protocol": "ssh",
+   "function": "key_exchange_supported",
+   "algorithm": "curve25519-sha256",
+   "evidence_id": "ev-bastion-ssh-kexinit-47079959",
+   "status": "observed",
+   "params": {},
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-bastion-key_exchange_supported-6",
+   "target": "bastion",
+   "protocol": "ssh",
+   "function": "key_exchange_supported",
+   "algorithm": "curve25519-sha256@libssh.org",
+   "evidence_id": "ev-bastion-ssh-kexinit-47079959",
+   "status": "observed",
+   "params": {},
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-bastion-key_exchange_supported-7",
+   "target": "bastion",
+   "protocol": "ssh",
+   "function": "key_exchange_supported",
+   "algorithm": "ecdh-sha2-nistp256",
+   "evidence_id": "ev-bastion-ssh-kexinit-47079959",
+   "status": "observed",
+   "params": {},
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-bastion-key_exchange_supported-8",
+   "target": "bastion",
+   "protocol": "ssh",
+   "function": "key_exchange_supported",
+   "algorithm": "ecdh-sha2-nistp384",
+   "evidence_id": "ev-bastion-ssh-kexinit-47079959",
+   "status": "observed",
+   "params": {},
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-bastion-key_exchange_supported-9",
+   "target": "bastion",
+   "protocol": "ssh",
+   "function": "key_exchange_supported",
+   "algorithm": "ecdh-sha2-nistp521",
+   "evidence_id": "ev-bastion-ssh-kexinit-47079959",
+   "status": "observed",
+   "params": {},
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "KEX-CLASSICAL"
+  },
+  {
+   "id": "ob-bastion-host_key-10",
+   "target": "bastion",
+   "protocol": "ssh",
+   "function": "host_key",
+   "algorithm": "ssh-ed25519",
+   "evidence_id": "ev-bastion-ssh-kexinit-47079959",
+   "status": "observed",
+   "params": {
+    "key_type": "ssh-ed25519",
+    "fingerprint": "SHA256:dJ2385wjH/FMaZvOxurbEpzENMw7mb3vHJHKLPI7hBs",
+    "offered": [
+     "ssh-ed25519"
+    ]
+   },
+   "note": null,
+   "classification": "quantum-vulnerable",
+   "rule": "SIG-CLASSICAL"
+  },
+  {
+   "id": "ob-bastion-symmetric-11",
+   "target": "bastion",
+   "protocol": "ssh",
+   "function": "symmetric",
+   "algorithm": "chacha20-poly1305@openssh.com",
+   "evidence_id": "ev-bastion-ssh-kexinit-47079959",
+   "status": "observed",
+   "params": {},
+   "note": null,
+   "classification": "symmetric-review",
+   "rule": "SYM-1"
+  }
+ ],
+ "audit": [
+  {
+   "ts": "2026-12-07T02:37:52.544+00:00",
+   "event": "scope_check",
+   "target": "payments-api"
+  },
+  {
+   "ts": "2026-12-07T02:37:52.547+00:00",
+   "event": "probing",
+   "target": "payments-api",
+   "ip": "172.30.0.6"
+  },
+  {
+   "ts": "2026-12-07T02:37:52.783+00:00",
+   "event": "done",
+   "target": "payments-api",
+   "probes": 12
+  },
+  {
+   "ts": "2026-12-07T02:37:52.543+00:00",
+   "event": "scope_check",
+   "target": "edge-gateway"
+  },
+  {
+   "ts": "2026-12-07T02:37:52.547+00:00",
+   "event": "probing",
+   "target": "edge-gateway",
+   "ip": "172.30.0.7"
+  },
+  {
+   "ts": "2026-12-07T02:37:52.784+00:00",
+   "event": "done",
+   "target": "edge-gateway",
+   "probes": 12
+  },
+  {
+   "ts": "2026-12-07T02:37:52.545+00:00",
+   "event": "scope_check",
+   "target": "internal-api"
+  },
+  {
+   "ts": "2026-12-07T02:37:52.548+00:00",
+   "event": "probing",
+   "target": "internal-api",
+   "ip": "172.30.0.8"
+  },
+  {
+   "ts": "2026-12-07T02:37:52.787+00:00",
+   "event": "done",
+   "target": "internal-api",
+   "probes": 12
+  },
+  {
+   "ts": "2026-12-07T02:37:52.784+00:00",
+   "event": "scope_check",
+   "target": "ledger-db"
+  },
+  {
+   "ts": "2026-12-07T02:37:52.800+00:00",
+   "event": "refused",
+   "target": "ledger-db",
+   "reason": "ledger-db did not resolve: Name does not resolve"
+  },
+  {
+   "ts": "2026-12-07T02:37:52.783+00:00",
+   "event": "scope_check",
+   "target": "legacy-reports"
+  },
+  {
+   "ts": "2026-12-07T02:37:52.784+00:00",
+   "event": "probing",
+   "target": "legacy-reports",
+   "ip": "172.30.0.5"
+  },
+  {
+   "ts": "2026-12-07T02:37:52.802+00:00",
+   "event": "done",
+   "target": "legacy-reports",
+   "probes": 1
+  },
+  {
+   "ts": "2026-12-07T02:37:52.545+00:00",
+   "event": "scope_check",
+   "target": "auth-service"
+  },
+  {
+   "ts": "2026-12-07T02:37:52.548+00:00",
+   "event": "probing",
+   "target": "auth-service",
+   "ip": "172.30.0.4"
+  },
+  {
+   "ts": "2026-12-07T02:37:52.839+00:00",
+   "event": "done",
+   "target": "auth-service",
+   "probes": 12
+  },
+  {
+   "ts": "2026-12-07T02:37:52.800+00:00",
+   "event": "scope_check",
+   "target": "old-bastion"
+  },
+  {
+   "ts": "2026-12-07T02:37:52.801+00:00",
+   "event": "probing",
+   "target": "old-bastion",
+   "ip": "172.30.0.3"
+  },
+  {
+   "ts": "2026-12-07T02:37:52.874+00:00",
+   "event": "done",
+   "target": "old-bastion",
+   "probes": 1
+  },
+  {
+   "ts": "2026-12-07T02:37:52.787+00:00",
+   "event": "scope_check",
+   "target": "bastion"
+  },
+  {
+   "ts": "2026-12-07T02:37:52.788+00:00",
+   "event": "probing",
+   "target": "bastion",
+   "ip": "172.30.0.2"
+  },
+  {
+   "ts": "2026-12-07T02:37:52.877+00:00",
+   "event": "done",
+   "target": "bastion",
+   "probes": 1
+  }
+ ],
+ "status": "complete",
+ "finished_at": "2026-12-07T02:37:52.877+00:00"
+}

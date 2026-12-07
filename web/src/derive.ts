@@ -1,9 +1,9 @@
-import type { Cls, Observation, Scan, Target } from './api'
+import type { Observation, Scan, Target } from './api'
+import { CLASS } from './ui'
 
 export const MATRIX = ['key_exchange', 'server_auth', 'cert_key', 'cert_signature', 'host_key', 'symmetric'] as const
 const AUTH = ['server_auth', 'cert_key', 'cert_signature', 'host_key']
 const NA: Record<Target['protocol'], string[]> = { tls: ['host_key'], ssh: ['server_auth', 'cert_key', 'cert_signature'] }
-const TEAL: Cls[] = ['hybrid-pq', 'pq']
 
 export type Row = { target: Target; cells: Record<string, Observation | 'n/a' | undefined>; kex?: Observation }
 
@@ -20,13 +20,16 @@ export function rows(scan: Scan): Row[] {
   })
 }
 
-const assessed = (r: Row) => r.kex?.status === 'observed'
+/** Reached and probed: its key exchange was read. Anything else is "not assessed", never a pass. */
+export const assessed = (r: Row) => r.kex?.status === 'observed'
 const authObs = (r: Row) => AUTH.map((f) => r.cells[f]).filter((c): c is Observation => typeof c === 'object')
+
+export type Stats = ReturnType<typeof stats>
 
 export function stats(scan: Scan) {
   const all = rows(scan)
   const reachable = all.filter(assessed)
-  const hybridKex = reachable.filter((r) => TEAL.includes(r.kex!.classification))
+  const hybridKex = reachable.filter((r) => CLASS[r.kex!.classification].tone === 'q')
   const classicalKex = reachable.filter((r) => r.kex!.classification === 'quantum-vulnerable')
   const classicalAuth = reachable.filter((r) => authObs(r).some((o) => o.classification === 'quantum-vulnerable'))
   const notAssessed = all.filter((r) => !assessed(r))

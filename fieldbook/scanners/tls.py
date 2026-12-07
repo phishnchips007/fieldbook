@@ -11,7 +11,7 @@ import re
 from cryptography import x509
 from cryptography.hazmat.primitives.asymmetric import ec, ed448, ed25519, rsa
 
-from fieldbook.model import Evidence, Observation, run_probe
+from fieldbook.model import Evidence, Observation, find, observe, run_probe
 from fieldbook.scope import Target
 
 TIMEOUT = 10.0
@@ -25,19 +25,13 @@ MAIN_FUNCTIONS = ("key_exchange", "server_auth", "cert_key", "cert_signature", "
 PEM = re.compile(r"-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----", re.S)
 
 
-def _m(pattern: str, text: str) -> str | None:
-    m = re.search(pattern, text, re.M)
-    return m.group(1).strip() if m else None
-
-
 def negotiated_group(out: str) -> str | None:
     """TLS 1.3 PQ/hybrid groups print 'Negotiated TLS1.3 group'; classical ones print 'Peer Temp Key'."""
-    g = _m(r"^Negotiated TLS1\.3 group: (\S+)", out)
+    g = find(r"^Negotiated TLS1\.3 group: (\S+)", out)
     if g and g != "<NULL>":
         return g
-    temp = _m(
-        r"^Peer Temp Key: (.+)$", out
-    )  # e.g. "X25519, 253 bits" | "ECDH, prime256v1, 256 bits"
+    # e.g. "X25519, 253 bits" | "ECDH, prime256v1, 256 bits"
+    temp = find(r"^Peer Temp Key: (.+)$", out)
     if not temp:
         return None
     parts = [p.strip() for p in temp.split(",")]
@@ -53,13 +47,13 @@ def parse_handshake(out: str) -> dict:
     completed = bool(new) and new.group(2) != "(NONE)"
     rw = re.search(r"handshake has read (\d+) bytes and written (\d+) bytes", out)
     # "Verification: OK" / "Verification error: <why>" is printed for TLS 1.2 and 1.3 alike.
-    verify = _m(r"^Verification(?: error)?: (.*)$", out)
+    verify = find(r"^Verification(?: error)?: (.*)$", out)
     return {
         "completed": completed,
         "protocol": new.group(1) if completed else None,
         "cipher": new.group(2) if completed else None,
         "group": negotiated_group(out) if completed else None,
-        "server_sig": _m(r"^Peer signature type: (\S+)", out) if completed else None,
+        "server_sig": find(r"^Peer signature type: (\S+)", out) if completed else None,
         # OpenSSL prints "Verify return code: 0 (ok)" even when no certificate arrived, so verification
         # is only read after a completed handshake.
         "verified": completed and verify == "OK",
@@ -67,7 +61,8 @@ def parse_handshake(out: str) -> dict:
         "bytes_read": int(rw.group(1)) if rw else None,
         "bytes_written": int(rw.group(2)) if rw else None,
         "certs": PEM.findall(out) if completed else [],
-        "error": _m(r"^(.*:error:.*)$", out) or _m(r"^(connect:.*|.*Connection refused.*)$", out),
+        "error": find(r"^(.*:error:.*)$", out)
+        or find(r"^(connect:.*|.*Connection refused.*)$", out),
     }
 
 
@@ -138,27 +133,21 @@ def scan(target: Target, ip: str, ca: str) -> tuple[list[Evidence], list[Observa
     h = parse_handshake(ev.output)
     evidence, obs = [ev], []
 
-    def add(function: str, algorithm: str | None, source: Evidence, **params) -> None:
-        obs.append(Observation(
-            id=f"ob-{target.name}-{function}-{len(obs) + 1}", target=target.name, protocol="tls",
-            function=function, algorithm=algorithm, evidence_id=source.id,
-            params={k: v for k, v in params.items() if v is not None},
-        ))  # fmt: skip
+    def add(function, algorithm, source: Evidence, status="observed", note=None, **params) -> None:
+        observe(obs, target.name, "tls", function, algorithm, source.id, status, note, params)
 
     if not h["completed"]:
         status, note = failure_reason(h, ev)
         for f in MAIN_FUNCTIONS:
-            add(f, None, ev)
-            obs[-1].status, obs[-1].note = status, note
+            add(f, None, ev, status=status, note=note)
         return evidence, obs
 
-    add("key_exchange", h["group"], ev, protocol=h["protocol"],
-        bytes_read=h["bytes_read"], bytes_written=h["bytes_written"])  # fmt: skip
-    if h["group"] is None:
-        obs[-1].status, obs[-1].note = (
-            "unknown",
-            "handshake completed but no key exchange group was reported",
-        )
+    no_group = {
+        "status": "unknown",
+        "note": "handshake completed but no key exchange group was reported",
+    }
+    add("key_exchange", h["group"], ev, protocol=h["protocol"], bytes_read=h["bytes_read"],
+        bytes_written=h["bytes_written"], **({} if h["group"] else no_group))  # fmt: skip
     add("server_auth", h["server_sig"], ev)
     if h["certs"]:
         leaf = describe_cert(h["certs"][0])
@@ -168,10 +157,12 @@ def scan(target: Target, ip: str, ca: str) -> tuple[list[Evidence], list[Observa
         add("cert_signature", leaf["signature_algorithm"], ev, issuer_cn=leaf["issuer_cn"])
     else:
         for f in ("cert_key", "cert_signature"):
-            add(f, None, ev)
-            obs[-1].status, obs[-1].note = (
-                "unknown",
-                "handshake completed but no certificate was captured",
+            add(
+                f,
+                None,
+                ev,
+                status="unknown",
+                note="handshake completed but no certificate was captured",
             )
     add("symmetric", h["cipher"], ev, protocol=h["protocol"])
 
@@ -179,9 +170,10 @@ def scan(target: Target, ip: str, ca: str) -> tuple[list[Evidence], list[Observa
     for g in CANDIDATE_GROUPS:
         gev = run_probe(target.name, f"tls-group-{g}", _cmd(target, ip, ca, g), TIMEOUT)
         evidence.append(gev)
-        if parse_handshake(gev.output)["group"] == g:
+        gh = parse_handshake(gev.output)
+        if gh["group"] == g:
             accepted.append(g)
-            add("key_exchange_supported", g, gev, protocol=parse_handshake(gev.output)["protocol"])
+            add("key_exchange_supported", g, gev, protocol=gh["protocol"])
         else:
             rejected.append(g)
     obs[0].params |= {"supported_groups": accepted, "rejected_groups": rejected}

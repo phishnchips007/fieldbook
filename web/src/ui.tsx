@@ -3,13 +3,15 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type { Cls } from './api'
 
 /** Every class has a label and an icon, so color is never the only signal. */
-export const CLASS: Record<Cls, { label: string; icon: LucideIcon; text: string; dot: string; soft: string }> = {
-  pq: { label: 'Post-quantum', icon: ShieldCheck, text: 'text-quantum', dot: 'bg-quantum', soft: 'bg-quantum/10' },
-  'hybrid-pq': { label: 'Hybrid PQ', icon: ShieldHalf, text: 'text-quantum', dot: 'bg-quantum', soft: 'bg-quantum/10' },
-  'quantum-vulnerable': { label: 'Quantum-vulnerable', icon: ShieldAlert, text: 'text-exposure', dot: 'bg-exposure', soft: 'bg-exposure/10' },
-  'symmetric-review': { label: 'Symmetric', icon: Lock, text: 'text-neutral', dot: 'bg-neutral', soft: 'bg-neutral/10' },
-  unknown: { label: 'Unknown', icon: CircleHelp, text: 'text-review', dot: 'bg-review', soft: 'bg-review/10' },
-  unsupported: { label: 'Unsupported', icon: Ban, text: 'text-review', dot: 'bg-review', soft: 'bg-review/10' },
+/** tone groups classes for drawings: q hybrid/post-quantum, x vulnerable, n symmetric, r not assessed. */
+export type Tone = 'q' | 'x' | 'n' | 'r'
+export const CLASS: Record<Cls, { label: string; icon: LucideIcon; tone: Tone; text: string; dot: string; soft: string }> = {
+  pq: { label: 'Post-quantum', tone: 'q', icon: ShieldCheck, text: 'text-quantum', dot: 'bg-quantum', soft: 'bg-quantum/10' },
+  'hybrid-pq': { label: 'Hybrid PQ', tone: 'q', icon: ShieldHalf, text: 'text-quantum', dot: 'bg-quantum', soft: 'bg-quantum/10' },
+  'quantum-vulnerable': { label: 'Quantum-vulnerable', tone: 'x', icon: ShieldAlert, text: 'text-exposure', dot: 'bg-exposure', soft: 'bg-exposure/10' },
+  'symmetric-review': { label: 'Symmetric', tone: 'n', icon: Lock, text: 'text-neutral', dot: 'bg-neutral', soft: 'bg-neutral/10' },
+  unknown: { label: 'Unknown', tone: 'r', icon: CircleHelp, text: 'text-review', dot: 'bg-review', soft: 'bg-review/10' },
+  unsupported: { label: 'Unsupported', tone: 'r', icon: Ban, text: 'text-review', dot: 'bg-review', soft: 'bg-review/10' },
 }
 
 export const FUNCTIONS: Record<string, { label: string; explain: string }> = {
@@ -43,6 +45,8 @@ export const FUNCTIONS: Record<string, { label: string; explain: string }> = {
     explain: 'Encrypts the data after the handshake. Symmetric ciphers like AES and ChaCha20 are assessed separately; they are not broken the way RSA and elliptic-curve cryptography are.',
   },
 }
+
+export const fnLabel = (f: string) => FUNCTIONS[f]?.label ?? f
 
 export function ClassBadge({ cls, compact = false }: { cls: Cls; compact?: boolean }) {
   const c = CLASS[cls]

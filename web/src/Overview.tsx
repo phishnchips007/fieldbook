@@ -1,11 +1,10 @@
 import { ArrowUpRight, Clock, Globe, Server } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { Observation, Scan, ScanSummary } from './api'
-import { MATRIX, rows, stats } from './derive'
-import type { Live } from './LiveScan'
-import { LiveScan } from './LiveScan'
+import { MATRIX, assessed, stats, type Row } from './derive'
+import { LiveScan, type Live } from './LiveScan'
 import { Cores, Dial } from './Sketch'
-import { CLASS, ClassBadge, Explain, FUNCTIONS, ago, duration } from './ui'
+import { CLASS, ClassBadge, Explain, FUNCTIONS, ago, duration, fnLabel } from './ui'
 
 type Props = {
   scan: Scan | null
@@ -48,7 +47,7 @@ function Empty({ onRun, running }: { onRun: () => void; running: boolean }) {
 }
 
 function Posture({ scan, onOpen }: { scan: Scan; onOpen: (o: Observation) => void }) {
-  const s = stats(scan)
+  const s = useMemo(() => stats(scan), [scan])
   const n = s.reachable.length
   const [replay, setReplay] = useState(0)
   const headline =
@@ -80,11 +79,11 @@ function Posture({ scan, onOpen }: { scan: Scan; onOpen: (o: Observation) => voi
       <Sheet
         title="Core samples"
         sub="Each service is drilled with real handshakes. Its layers come up as a core: key exchange on top, bulk cipher at the bottom. Select a layer for its evidence."
-        action={<button onClick={() => setReplay((r) => r + 1)} className="text-[13px] text-fg-3 underline underline-offset-4 hover:text-fg">Drill again</button>}
+        action={<Replay label="Drill again" onClick={() => setReplay((r) => r + 1)} />}
       >
         <div className="graph overflow-x-auto">
           <div className="min-w-[900px]">
-            <Cores key={`c${replay}${scan.id}`} scan={scan} onOpen={onOpen} />
+            <Cores key={`c${replay}${scan.id}`} stats={s} onOpen={onOpen} />
           </div>
         </div>
       </Sheet>
@@ -103,12 +102,12 @@ function Posture({ scan, onOpen }: { scan: Scan; onOpen: (o: Observation) => voi
       <Sheet
         title="The dial"
         sub="The same survey, read the other way: one ring per function, one sector per service. The rings turn into line as each service is read."
-        action={<button onClick={() => setReplay((r) => r + 1)} className="text-[13px] text-fg-3 underline underline-offset-4 hover:text-fg">Turn again</button>}
+        action={<Replay label="Turn again" onClick={() => setReplay((r) => r + 1)} />}
       >
-        <Dial key={`d${replay}${scan.id}`} scan={scan} onOpen={onOpen} />
+        <Dial key={`d${replay}${scan.id}`} stats={s} onOpen={onOpen} />
       </Sheet>
 
-      <Matrix scan={scan} onOpen={onOpen} />
+      <Matrix scan={scan} rows={s.all} onOpen={onOpen} />
     </>
   )
 }
@@ -122,6 +121,14 @@ function Reading({ tone, value, of, label }: { tone: string; value: number; of: 
       </dd>
       <dt className="mt-2 text-[13px] leading-[18px]">{label}</dt>
     </div>
+  )
+}
+
+function Replay({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="text-[13px] text-fg-3 underline underline-offset-4 hover:text-fg">
+      {label}
+    </button>
   )
 }
 
@@ -140,18 +147,13 @@ function Sheet({ title, sub, action, children }: { title: string; sub: string; a
   )
 }
 
-function Matrix({ scan, onOpen }: { scan: Scan; onOpen: (o: Observation) => void }) {
+function Matrix({ scan, rows, onOpen }: { scan: Scan; rows: Row[]; onOpen: (o: Observation) => void }) {
   return (
-    <section className="surface overflow-hidden">
-      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-line px-5 py-4">
-        <div>
-          <h2 className="scribble inline-block text-base">Field log</h2>
-          <p className="mt-1 text-[13px]">
-            Each cryptographic function is assessed on its own. Select any cell to see the handshake evidence behind it.
-          </p>
-        </div>
-        <Legend />
-      </header>
+    <Sheet
+      title="Field log"
+      sub="Each cryptographic function is assessed on its own. Select any cell to see the handshake evidence behind it."
+      action={<Legend />}
+    >
       <div className="overflow-x-auto">
         <table className="w-full min-w-[980px] table-fixed border-collapse text-left">
           <thead>
@@ -168,7 +170,9 @@ function Matrix({ scan, onOpen }: { scan: Scan; onOpen: (o: Observation) => void
             </tr>
           </thead>
           <tbody>
-            {rows(scan).map(({ target, cells, kex }) => (
+            {rows.map((r) => {
+              const { target, cells, kex } = r
+              return (
               <tr key={target.name} className="border-t border-line">
                 <th scope="row" className="px-5 py-3 text-left align-top font-normal">
                   <span className="flex items-center gap-2 font-medium whitespace-nowrap text-fg">
@@ -183,7 +187,7 @@ function Matrix({ scan, onOpen }: { scan: Scan; onOpen: (o: Observation) => void
                     {target.protocol}:{target.port} · {target.zone}
                   </span>
                 </th>
-                {kex && kex.status !== 'observed' ? (
+                {kex && !assessed(r) ? (
                   // Nothing was assessed: say why once, instead of repeating it in every cell.
                   <td colSpan={MATRIX.length} className="px-1.5 py-1.5 align-top">
                     <button
@@ -203,7 +207,8 @@ function Matrix({ scan, onOpen }: { scan: Scan; onOpen: (o: Observation) => void
                   ))
                 )}
               </tr>
-            ))}
+              )
+            })}
           </tbody>
         </table>
       </div>
@@ -211,7 +216,7 @@ function Matrix({ scan, onOpen }: { scan: Scan; onOpen: (o: Observation) => void
         Scan <span className="figure">{scan.id}</span> · {ago(scan.started_at)} · {duration(scan.started_at, scan.finished_at)} ·{' '}
         {scan.tools.openssl}
       </footer>
-    </section>
+    </Sheet>
   )
 }
 
@@ -222,8 +227,8 @@ function Cell({ value, onOpen }: { value: Observation | 'n/a' | undefined; onOpe
   return (
     <button
       onClick={() => onOpen(value)}
-      className={`group block w-full rounded-lg px-3 py-2 text-left transition-colors hover:bg-raised-2`}
-      aria-label={`${value.target} ${FUNCTIONS[value.function].label}: ${value.algorithm ?? value.status}, ${c.label}. Show evidence.`}
+      className="group block w-full rounded-lg px-3 py-2 text-left transition-colors hover:bg-raised-2"
+      aria-label={`${value.target} ${fnLabel(value.function)}: ${value.algorithm ?? value.status}, ${c.label}. Show evidence.`}
     >
       <span className="figure block truncate text-[13px] text-fg" title={value.algorithm ?? undefined}>{value.algorithm ?? "—"}</span>
       <span className="mt-0.5 flex items-center justify-between gap-2">

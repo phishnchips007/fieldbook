@@ -15,7 +15,7 @@ from pathlib import Path
 
 import yaml
 
-UNKNOWN = {"unknown", "unsupported"}
+from fieldbook.classify import UNSEEN as UNKNOWN
 
 
 def evaluate(scan: dict, expected: dict) -> tuple[Counter, list[str]]:

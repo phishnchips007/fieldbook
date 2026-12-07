@@ -50,6 +50,31 @@ export type Evidence = {
 
 export type Rule = { id: string; class: Cls; source: string; note: string | null; functions: string[] }
 
+export type PlanInput = { name: string; value: string | number | null; source: 'observed' | 'declared' | 'missing'; ref: string | null }
+export type PlanItem = {
+  service: string
+  lane: 'hndl' | 'auth'
+  tier: 'first' | 'soon' | 'plan' | 'investigate' | 'needs-input'
+  rule: string
+  reason: string
+  inputs: PlanInput[]
+  observation_ids: string[]
+}
+export type Claim = {
+  id: string
+  text: string
+  kind: 'fact' | 'inference' | 'recommendation' | 'uncertainty'
+  observation_ids: string[]
+  citation_ids: string[]
+  quoted_spans: string[]
+  lane: PlanItem['lane'] | null
+  service: string | null
+  status: 'accepted' | 'rejected'
+  problems: string[]
+}
+export type Passage = { id: string; doc_id: string; title: string; publisher: string; status: 'final' | 'draft'; url: string; section: string; text: string }
+export type Plan = { scan_id: string; source: 'baseline' | 'analyst'; items: PlanItem[]; claims: Claim[]; passages: Record<string, Passage> }
+
 export type ScanEvent = { seq: number; ts: string; kind: string; target: string | null; data: Record<string, unknown> }
 
 async function get<T>(path: string): Promise<T | null> {
@@ -62,6 +87,7 @@ async function get<T>(path: string): Promise<T | null> {
 export const api = {
   latest: () => get<Scan>('/api/scans/latest'),
   scans: () => get<ScanSummary[]>('/api/scans').then((s) => s ?? []),
+  plan: (scanId: string) => get<Plan>(`/api/scans/${scanId}/plan`),
   rules: () => get<Rule[]>('/api/rules').then((r) => r ?? []),
   evidence: (scanId: string, id: string) => get<Evidence>(`/api/scans/${scanId}/evidence/${encodeURIComponent(id)}`),
   async startScan(): Promise<string> {
@@ -70,13 +96,15 @@ export const api = {
     if (!r.ok) throw new Error(body.detail ?? `scan failed to start (${r.status})`)
     return body.scan_id
   },
-  /** Live scan events over Server-Sent Events. Returns an unsubscribe function. */
-  follow(scanId: string, onEvent: (e: ScanEvent) => void): () => void {
+  /** Live scan events over Server-Sent Events; closes itself and calls onEnd when the scan ends. */
+  follow(scanId: string, onEvent: (e: ScanEvent) => void, onEnd: () => void): void {
     const es = new EventSource(`/api/scans/${scanId}/events`)
     const kinds = ['scan_started', 'target_queued', 'target_done', 'scan_finished', 'scan_saved', 'scan_failed']
     for (const k of kinds) es.addEventListener(k, (m) => onEvent(JSON.parse((m as MessageEvent).data)))
-    es.addEventListener('scan_saved', () => es.close())
-    es.addEventListener('scan_failed', () => es.close())
-    return () => es.close()
+    for (const k of ['scan_saved', 'scan_failed'])
+      es.addEventListener(k, () => {
+        es.close()
+        onEnd()
+      })
   },
 }

@@ -1,4 +1,4 @@
-.PHONY: pki pki-clean web up down scan eval
+.PHONY: pki pki-clean web up down scan eval knowledge
 DC = docker compose
 
 pki:        ## generate test-only lab certificates (git-ignored)
@@ -16,3 +16,9 @@ scan:       ## scan every allowlisted target; writes scans/<id>.json and scans/l
 	$(DC) run --rm --build scanner scan
 eval:       ## compare the latest scan with the lab's ground truth
 	uv run python -m evals.discovery scans/latest.json
+
+# Download the standards corpus (fieldbook/knowledge/sources.yaml) into knowledge/cache/ and split it
+# into passages. Reuses files already downloaded; add ARGS=--refresh to fetch them again.
+knowledge:
+	uv run python -m fieldbook.knowledge.fetch $(ARGS)
+	$(DC) restart api

@@ -9,7 +9,8 @@ from dataclasses import dataclass
 
 from fieldbook.model import Observation
 
-CLASSES = ("quantum-vulnerable", "hybrid-pq", "pq", "symmetric-review", "unknown", "unsupported")
+SAFE = {"hybrid-pq", "pq"}  # some post-quantum protection
+UNSEEN = {"unknown", "unsupported"}  # not assessed; never a pass (SPEC §2, rule 4)
 KEX = {"key_exchange", "key_exchange_supported"}
 AUTH = {"server_auth", "cert_key", "cert_signature", "host_key"}
 
@@ -62,6 +63,3 @@ def classify(o: Observation) -> Observation:
     o.classification, o.rule = "unknown", "NO-RULE"
     o.note = o.note or f"no classification rule matches {o.algorithm!r}"
     return o
-
-
-RULES_BY_ID = {r.id: r for r in RULES}

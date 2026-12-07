@@ -3,9 +3,9 @@ import type { Cls, ScanEvent } from './api'
 import { CLASS } from './ui'
 
 type TargetState = { state: 'queued' | 'done' | 'refused'; probes?: number; classes?: Partial<Record<Cls, number>>; error?: string | null }
-export type Live = { scanId: string; startedAt: number; order: string[]; targets: Record<string, TargetState>; done: boolean; failed?: string }
+export type Live = { scanId: string; order: string[]; targets: Record<string, TargetState>; done: boolean; failed?: string }
 
-export const startLive = (scanId: string): Live => ({ scanId, startedAt: Date.now(), order: [], targets: {}, done: false })
+export const startLive = (scanId: string): Live => ({ scanId, order: [], targets: {}, done: false })
 
 /** Fold one server event into the live view. Events can repeat on reconnect, so this is idempotent. */
 export function apply(live: Live, e: ScanEvent): Live {
@@ -51,7 +51,7 @@ export function LiveScan({ live }: { live: Live }) {
                 <LoaderCircle aria-label="Probing" size={16} className="shrink-0 animate-spin text-fg-3" />
               ) : s.state === 'refused' ? (
                 <X aria-label="Not reachable" size={16} className="shrink-0 text-review" />
-              ) : Object.keys(s.classes ?? {}).every((c) => c === 'unknown' || c === 'unsupported') ? (
+              ) : Object.keys(s.classes ?? {}).every((c) => CLASS[c as Cls].tone === 'r') ? (
                 <CircleAlert aria-label="Probed, but not assessable" size={16} className="shrink-0 text-review" />
               ) : (
                 <Check aria-label="Done" size={16} className="shrink-0 text-quantum" />

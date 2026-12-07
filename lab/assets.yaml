@@ -1,0 +1,15 @@
+# Business context for each lab service, declared by a person (SPEC §7). Fieldbook can't see any
+# of this from a handshake, so it is never guessed: a missing value shows as "needs input".
+#   sensitivity:   low | moderate | high   how damaging it would be if the data were read
+#   secrecy_years: how long the data must stay secret (drives harvest-now-decrypt-later urgency)
+#   criticality:   low | moderate | high   how much breaks if this service's identity is forged
+# Exposure is not declared here: it comes from the allowlist zone (public or internal).
+services:
+  payments-api:   {sensitivity: high,     secrecy_years: 10, criticality: high,     owner: payments}
+  edge-gateway:   {sensitivity: moderate, secrecy_years: 3,  criticality: high,     owner: platform}
+  auth-service:   {sensitivity: high,     secrecy_years: 5,  criticality: high,     owner: identity}
+  internal-api:   {sensitivity: moderate, secrecy_years: 5,  criticality: moderate, owner: platform}
+  legacy-reports: {sensitivity: high,     secrecy_years: 7,  criticality: low,      owner: finance}
+  ledger-db:      {sensitivity: high,     secrecy_years: 10, criticality: high,     owner: finance}
+  bastion:        {sensitivity: moderate, secrecy_years: 1,  criticality: high,     owner: platform}
+  # old-bastion is left without context on purpose: it shows how "needs input" looks.

@@ -1,13 +1,11 @@
 // The two drawn moments of the notebook: core samples and the dial. Both use one set of
 // hatch and stipple patterns, so a classification looks the same wherever it is drawn.
-import { useEffect, useState, type ReactNode } from 'react'
-import type { Cls, Observation, Scan } from './api'
-import { rows, stats, type Row } from './derive'
-import { CLASS, FUNCTIONS } from './ui'
+import { useEffect, useState } from 'react'
+import type { Cls, Observation } from './api'
+import { assessed, type Row, type Stats } from './derive'
+import { CLASS, fnLabel, type Tone } from './ui'
 
-type Tone = 'q' | 'x' | 'n' | 'r'
-export const tone = (c: Cls): Tone =>
-  c === 'hybrid-pq' || c === 'pq' ? 'q' : c === 'quantum-vulnerable' ? 'x' : c === 'symmetric-review' ? 'n' : 'r'
+const tone = (c: Cls): Tone => CLASS[c].tone
 const INK = { q: '#0f766e', x: '#be123c', n: '#8a8172', r: '#b45309', ink: '#1f1b16', muted: '#756c60', paper: '#f7f4ee', card: '#fdfbf7' }
 const FILL: Record<Tone, string> = { q: 'url(#sk-stip)', x: 'url(#sk-hatch)', n: 'url(#sk-dots)', r: 'url(#sk-amber)' }
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -63,8 +61,7 @@ export function BrandMark({ size = 28 }: { size?: number }) {
   )
 }
 
-const label = (o: Observation) => `${o.target} · ${FUNCTIONS[o.function]?.label ?? o.function}: ${o.algorithm ?? o.status} (${CLASS[o.classification].label})`
-const assessed = (r: Row) => r.kex?.status === 'observed'
+const label = (o: Observation) => `${o.target} · ${fnLabel(o.function)}: ${o.algorithm ?? o.status} (${CLASS[o.classification].label})`
 
 // ---------------------------------------------------------------- core samples
 
@@ -76,41 +73,35 @@ const LAYERS = [
   ['host_key', 'Host key', 40],
   ['symmetric', 'Cipher', 32],
 ] as const
+let depthSoFar = 0
+const LAYER_Y = LAYERS.map(([, , h]) => (depthSoFar += h) - h) // top offset of each layer
+const DEPTH = depthSoFar
 
-export function Cores({ scan, onOpen }: { scan: Scan; onOpen: (o: Observation) => void }) {
-  const all = rows(scan)
+export function Cores({ stats, onOpen }: { stats: Stats; onOpen: (o: Observation) => void }) {
+  const { all } = stats
   const W = 1296, top = 76, left = 96
   const pitch = (W - left - 16) / Math.max(all.length, 1)
   const colW = Math.min(92, pitch * 0.64)
-  const depth = LAYERS.reduce((s, l) => s + l[2], 0)
   // Margin notes for the first TLS service whose key exchange is hybrid but whose identity is still classical.
-  const pick = stats(scan).hybridButClassicalAuth.find((r) => r.target.protocol === 'tls')
+  const pick = stats.hybridButClassicalAuth.find((r) => r.target.protocol === 'tls')
   const pickAt = pick ? all.findIndex((r) => r.target.name === pick.target.name) : -1
   const sig = pick?.cells.server_auth
   return (
     <svg viewBox={`0 0 ${W} 440`} className="block h-auto w-full" role="img" aria-label="Core samples: one column per service, layered by cryptographic function">
       {/* Depth ruler */}
       <g stroke={INK.muted}>
-        <line x1={76} x2={76} y1={top} y2={top + depth} />
-        {LAYERS.reduce<{ y: number; els: ReactNode[] }>(
-          (acc, [f, short, h]) => {
-            acc.els.push(
-              <g key={f}>
-                <line x1={64} x2={76} y1={acc.y} y2={acc.y} />
-                <text x={60} y={acc.y + h / 2 + 4} textAnchor="end" fontSize={11} fontFamily="JetBrains Mono" fill={INK.muted} stroke="none">
-                  {short}
-                </text>
-              </g>,
-            )
-            acc.y += h
-            return acc
-          },
-          { y: top, els: [] },
-        ).els}
+        <line x1={76} x2={76} y1={top} y2={top + DEPTH} />
+        {LAYERS.map(([f, short, h], k) => (
+          <g key={f}>
+            <line x1={64} x2={76} y1={top + LAYER_Y[k]} y2={top + LAYER_Y[k]} />
+            <text x={60} y={top + LAYER_Y[k] + h / 2 + 4} textAnchor="end" fontSize={11} fontFamily="JetBrains Mono" fill={INK.muted} stroke="none">
+              {short}
+            </text>
+          </g>
+        ))}
       </g>
       {all.map((r, i) => {
         const x = left + i * pitch, cx = x + colW / 2
-        let y = top
         return (
           <g key={r.target.name}>
             <text x={cx} y={40} textAnchor="middle" fontSize={14} fontWeight={500} fill={INK.ink}>{r.target.name}</text>
@@ -129,9 +120,8 @@ export function Cores({ scan, onOpen }: { scan: Scan; onOpen: (o: Observation) =
                 </g>
               ) : (
                 <>
-                  {LAYERS.map(([f, , h]) => {
-                    const c = r.cells[f], y0 = y
-                    y += h
+                  {LAYERS.map(([f, , h], k) => {
+                    const c = r.cells[f], y0 = top + LAYER_Y[k], y = y0 + h
                     if (c === 'n/a' || !c) return <rect key={f} x={x} y={y0} width={colW} height={h} fill={INK.paper} />
                     return (
                       <g key={f} className="cursor-pointer transition-[filter] hover:brightness-90" onClick={() => onOpen(c)}>
@@ -141,7 +131,7 @@ export function Cores({ scan, onOpen }: { scan: Scan; onOpen: (o: Observation) =
                       </g>
                     )
                   })}
-                  <rect x={x + 0.75} y={top + 0.75} width={colW - 1.5} height={depth - 1.5} rx={10} fill="none" stroke={INK.ink} strokeWidth={1.5} filter="url(#sk-pencil)" pointerEvents="none" />
+                  <rect x={x + 0.75} y={top + 0.75} width={colW - 1.5} height={DEPTH - 1.5} rx={10} fill="none" stroke={INK.ink} strokeWidth={1.5} filter="url(#sk-pencil)" pointerEvents="none" />
                 </>
               )}
             </g>
@@ -196,8 +186,8 @@ const scrambled = (k: number) => (k % 2 ? -1 : 1) * (90 + k * 47)
 
 /** Rings are functions, sectors are services. The rings start scrambled and turn into line
  *  as each service is read, like a combination lock. */
-export function Dial({ scan, onOpen }: { scan: Scan; onOpen: (o: Observation) => void }) {
-  const all = rows(scan)
+export function Dial({ stats, onOpen }: { stats: Stats; onOpen: (o: Observation) => void }) {
+  const { all } = stats
   const N = all.length, STEP = 360 / Math.max(N, 1)
   const [read, setRead] = useState(() => (reduced() ? N : 0))
   const [focus, setFocus] = useState<number | null>(null)
@@ -207,7 +197,7 @@ export function Dial({ scan, onOpen }: { scan: Scan; onOpen: (o: Observation) =>
     const t = setTimeout(() => setRead((n) => n + 1), read === 0 ? 500 : 280)
     return () => clearTimeout(t)
   }, [read, N])
-  const left = 1 - read / N
+  const left = N ? 1 - read / N : 0
   const pointerAt = focus ?? (read > 0 && read < N ? read - 1 : null)
   const shown = focus === null ? null : all[focus]
 

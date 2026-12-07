@@ -56,3 +56,18 @@ def test_scan_request_cannot_name_a_target(monkeypatch):
 @pytest.mark.skipif(not api.WEB.is_dir(), reason="web not built")
 def test_index_is_never_cached():
     assert client.get("/").headers["cache-control"] == "no-cache"
+
+
+def test_plan_ranks_and_validates_a_stored_scan(monkeypatch):
+    import json
+    from pathlib import Path
+
+    scan = json.loads(Path("tests/fixtures/scan.json").read_text())
+    monkeypatch.setattr(api.db, "get_scan", lambda sid: scan if sid == scan["scan_id"] else None)
+    monkeypatch.setattr(api.store, "search", lambda q, k=5: [])  # no standards loaded
+    monkeypatch.setattr(api.store, "get", lambda ids: {})
+    body = client.get(f"/api/scans/{scan['scan_id']}/plan").json()
+    first = [i["service"] for i in body["items"] if i["lane"] == "hndl" and i["tier"] == "first"]
+    assert first == ["payments-api"]
+    assert body["claims"] and all(c["status"] == "accepted" for c in body["claims"])
+    assert client.get("/api/scans/nope/plan").status_code == 404

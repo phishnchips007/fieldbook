@@ -1,7 +1,7 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api, type Evidence, type Observation, type Rule } from './api'
-import { ClassBadge, FUNCTIONS } from './ui'
+import { ClassBadge, fnLabel } from './ui'
 
 type Props = { scanId: string; obs: Observation; rules: Rule[]; onClose: () => void }
 
@@ -41,7 +41,7 @@ export function Drawer({ scanId, obs, rules, onClose }: Props) {
         <header className="flex items-start justify-between gap-4 border-b border-line px-6 py-5">
           <div className="min-w-0">
             <p className="text-[13px]">
-              {obs.target} · {FUNCTIONS[obs.function]?.label ?? obs.function}
+              {obs.target} · {fnLabel(obs.function)}
             </p>
             <h2 id="drawer-title" className="figure mt-1 truncate text-xl">
               {obs.algorithm ?? (obs.status === 'unsupported' ? 'Unsupported' : 'Unknown')}

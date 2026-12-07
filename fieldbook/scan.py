@@ -8,8 +8,8 @@ from uuid import uuid4
 
 from fieldbook import __version__
 from fieldbook.classify import classify
-from fieldbook.model import Observation, now
-from fieldbook.scanners import SCANNERS
+from fieldbook.model import now, observe
+from fieldbook.scanners import MAIN_FUNCTIONS, SCANNERS
 from fieldbook.scope import Allowlist, ScopeError, Target, resolve_pinned
 
 MAX_CONCURRENCY = 4  # bounded so a scan never floods the lab
@@ -46,16 +46,10 @@ def scan_target(t: Target, allow, ca: str) -> dict:
 
 def unreachable_observations(r: dict) -> list:
     """A target refused before probing still appears, as unknown, so it is never silently missing."""
-    t = r["target"]
-    fns = (
-        ("key_exchange", "host_key", "symmetric")
-        if t.protocol == "ssh"
-        else ("key_exchange", "server_auth", "cert_key", "cert_signature", "symmetric")
-    )
-    return [classify(Observation(
-        id=f"ob-{t.name}-{f}-{i + 1}", target=t.name, protocol=t.protocol, function=f,
-        algorithm=None, evidence_id="none", status="unknown", note=r["error"],
-    )) for i, f in enumerate(fns)]  # fmt: skip
+    t, obs = r["target"], []
+    for f in MAIN_FUNCTIONS[t.protocol]:
+        classify(observe(obs, t.name, t.protocol, f, None, "none", "unknown", r["error"]))
+    return obs
 
 
 def new_scan_id() -> str:
@@ -90,9 +84,8 @@ def run_scan(allow: Allowlist, ca: str, emit=None, scan_id: str | None = None) -
         pool.shutdown(cancel_futures=True)
         scan["status"] = "cancelled"
     pool.shutdown()
-    order = {
-        t.name: i for i, t in enumerate(allow.targets)
-    }  # keep allowlist order, not finish order
+    # Keep allowlist order, not finish order.
+    order = {t.name: i for i, t in enumerate(allow.targets)}
     scan["targets"].sort(key=lambda t: order[t["name"]])
     scan["finished_at"] = now()
     emit(

@@ -6,37 +6,33 @@ key exchange, so no credentials are ever sent and nothing runs on the server.
 
 import re
 
-from fieldbook.model import Evidence, Observation, run_probe
+from fieldbook.model import Evidence, Observation, find, observe, run_probe
 from fieldbook.scope import Target
 
 TIMEOUT = 10.0
 # Pseudo-algorithms that signal protocol extensions, not real key exchange methods.
 MARKERS = re.compile(r"^(ext-info-[cs]|kex-strict-[cs]-v00@openssh\.com)$")
-
-
-def _m(pattern: str, text: str) -> str | None:
-    m = re.search(pattern, text, re.M)
-    return m.group(1).strip() if m else None
+MAIN_FUNCTIONS = ("key_exchange", "host_key", "symmetric")
 
 
 def parse(out: str) -> dict:
     # With -vv the client prints its own proposal first, then "peer server KEXINIT proposal".
     _, sep, server_part = out.partition("peer server KEXINIT proposal")
-    kex_offer = _m(r"KEX algorithms: (\S+)", server_part) if sep else None
-    hostkey_offer = _m(r"host key algorithms: (\S+)", server_part) if sep else None
+    kex_offer = find(r"KEX algorithms: (\S+)", server_part) if sep else None
+    hostkey_offer = find(r"host key algorithms: (\S+)", server_part) if sep else None
     host_key = re.search(r"Server host key: (\S+) (\S+)", out)
-    kex = _m(r"kex: algorithm: (\S+)", out)
+    kex = find(r"kex: algorithm: (\S+)", out)
     return {
         "completed": kex is not None,
-        "software": _m(r"remote software version (\S+)", out),
+        "software": find(r"remote software version (\S+)", out),
         "kex": kex,
         "kex_offered": [a for a in (kex_offer or "").split(",") if a and not MARKERS.match(a)],
-        "host_key_alg": _m(r"kex: host key algorithm: (\S+)", out),
+        "host_key_alg": find(r"kex: host key algorithm: (\S+)", out),
         "host_key_offered": (hostkey_offer or "").split(",") if hostkey_offer else [],
         "host_key_type": host_key.group(1) if host_key else None,
         "host_key_fingerprint": host_key.group(2) if host_key else None,
-        "cipher": _m(r"kex: server->client cipher: (\S+)", out),
-        "error": _m(r"^(ssh: .*|.*Connection (?:refused|timed out).*)$", out),
+        "cipher": find(r"kex: server->client cipher: (\S+)", out),
+        "error": find(r"^(ssh: .*|.*Connection (?:refused|timed out).*)$", out),
     }
 
 
@@ -54,20 +50,13 @@ def scan(
     p = parse(ev.output)
     obs: list[Observation] = []
 
-    def add(function: str, algorithm: str | None, **params) -> Observation:
-        o = Observation(
-            id=f"ob-{target.name}-{function}-{len(obs) + 1}", target=target.name, protocol="ssh",
-            function=function, algorithm=algorithm, evidence_id=ev.id,
-            params={k: v for k, v in params.items() if v is not None},
-        )  # fmt: skip
-        obs.append(o)
-        return o
+    def add(function: str, algorithm: str | None, status="observed", note=None, **params) -> None:
+        observe(obs, target.name, "ssh", function, algorithm, ev.id, status, note, params)
 
     if not p["completed"]:
         note = ev.error or p["error"] or "key exchange did not complete"
-        for f in ("key_exchange", "host_key", "symmetric"):
-            o = add(f, None)
-            o.status, o.note = "unknown", note
+        for f in MAIN_FUNCTIONS:
+            add(f, None, status="unknown", note=note)
         return [ev], obs
 
     add("key_exchange", p["kex"], software=p["software"], supported=p["kex_offered"])

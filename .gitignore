@@ -10,3 +10,5 @@ web/dist/
 # test-only lab keys and certificates are generated locally, never committed
 lab/pki/out/
 scans/
+# downloaded standards documents (official sources, not ours to redistribute)
+knowledge/cache/

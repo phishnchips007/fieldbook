@@ -1,0 +1,22 @@
+# The standards corpus (SPEC §9). Official URLs only, approved by the owner on 2026-12-07.
+# Files are downloaded by `make knowledge` into knowledge/cache/ (git-ignored) and never committed.
+# status: final | draft. Drafts are always labelled "draft" wherever they are cited.
+sources:
+  - {id: fips-203, title: "FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard", publisher: NIST, date: 2024-08-13, status: final,
+     url: "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf"}
+  - {id: fips-204, title: "FIPS 204: Module-Lattice-Based Digital Signature Standard", publisher: NIST, date: 2024-08-13, status: final,
+     url: "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf"}
+  - {id: fips-205, title: "FIPS 205: Stateless Hash-Based Digital Signature Standard", publisher: NIST, date: 2024-08-13, status: final,
+     url: "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf"}
+  - {id: ir-8547, title: "NIST IR 8547: Transition to Post-Quantum Cryptography Standards", publisher: NIST, date: 2026-10-27, status: final,
+     url: "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf"}
+  - {id: sp-800-227, title: "NIST SP 800-227: Recommendations for Key-Encapsulation Mechanisms", publisher: NIST, status: final,
+     url: "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-227.pdf"}
+  - {id: openssl-3.5, title: "OpenSSL 3.5 release notes", publisher: OpenSSL, status: final,
+     url: "https://openssl-library.org/news/openssl-3.5-notes/"}
+  - {id: openssh-pq, title: "OpenSSH: Post-quantum cryptography", publisher: OpenSSH, status: final,
+     url: "https://www.openssh.com/pq.html"}
+  - {id: rfc-9794, title: "RFC 9794: Terminology for Post-Quantum Traditional Hybrid Schemes", publisher: IETF, status: final,
+     url: "https://www.rfc-editor.org/rfc/rfc9794.txt"}
+  - {id: tls-ecdhe-mlkem, title: "Post-quantum hybrid ECDHE-MLKEM Key Agreement for TLS 1.3", publisher: IETF, status: draft,
+     url: "https://datatracker.ietf.org/doc/html/draft-ietf-tls-ecdhe-mlkem"}

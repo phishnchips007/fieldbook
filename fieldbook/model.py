@@ -5,6 +5,7 @@ Observation is one cryptographic fact parsed from evidence, about one function o
 """
 
 import hashlib
+import re
 import subprocess
 import time
 from dataclasses import dataclass, field
@@ -20,6 +21,12 @@ FUNCTIONS = (
     "host_key",  # SSH host key algorithm used to authenticate the server
     "symmetric",  # bulk cipher; assessed separately, never equated with RSA/ECC
 )
+
+
+def find(pattern: str, text: str) -> str | None:
+    """First capture group of a multiline regex search, stripped; None when it does not match."""
+    m = re.search(pattern, text, re.M)
+    return m.group(1).strip() if m else None
 
 
 def now() -> str:
@@ -84,3 +91,24 @@ def run_probe(target: str, probe: str, cmd: list[str], timeout: float, stdin: st
         exit_code=code,
         error=error,
     )
+
+
+def observe(
+    obs: list[Observation],
+    target: str,
+    protocol: str,
+    function: str,
+    algorithm: str | None,
+    evidence_id: str,
+    status: str = "observed",
+    note: str | None = None,
+    params: dict | None = None,
+) -> Observation:
+    """Append one observation. Ids are `ob-<target>-<function>-<n>`; claims and the UI link by them."""
+    o = Observation(
+        id=f"ob-{target}-{function}-{len(obs) + 1}", target=target, protocol=protocol,
+        function=function, algorithm=algorithm, evidence_id=evidence_id, status=status, note=note,
+        params={k: v for k, v in (params or {}).items() if v is not None},
+    )  # fmt: skip
+    obs.append(o)
+    return o

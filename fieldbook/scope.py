@@ -13,6 +13,7 @@ from pathlib import Path
 
 import yaml
 
+DEFAULT_ALLOWLIST = "config/allowlist.yaml"
 NAME = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
 PROTOCOLS = {"tls", "ssh"}
 ZONES = {"public", "internal"}

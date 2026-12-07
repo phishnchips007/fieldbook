@@ -47,6 +47,13 @@ CREATE TABLE IF NOT EXISTS events (
   kind text NOT NULL, target text, data jsonb NOT NULL DEFAULT '{}'
 );
 CREATE INDEX IF NOT EXISTS events_scan ON events (scan_id, seq);
+-- Standards passages (SPEC §9), searched with Postgres full-text search.
+CREATE TABLE IF NOT EXISTS standards (
+  id text PRIMARY KEY, doc_id text NOT NULL, title text NOT NULL, publisher text NOT NULL,
+  status text NOT NULL, url text NOT NULL, section text NOT NULL, text text NOT NULL, sha256 text NOT NULL,
+  tsv tsvector GENERATED ALWAYS AS (to_tsvector('english', section || ' ' || text)) STORED
+);
+CREATE INDEX IF NOT EXISTS standards_tsv ON standards USING gin (tsv);
 """
 
 

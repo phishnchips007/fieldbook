@@ -1,7 +1,7 @@
 import { Download, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { Cls, Observation, Scan } from './api'
-import { CLASS, ClassBadge, FUNCTIONS } from './ui'
+import { CLASS, ClassBadge, FUNCTIONS, fnLabel } from './ui'
 
 const CLASSES = Object.keys(CLASS) as Cls[]
 
@@ -104,7 +104,7 @@ export function Inventory({ scan, onOpen }: { scan: Scan | null; onOpen: (o: Obs
                 <td className="px-5 py-2.5 text-fg">
                   {o.target} <span className="figure text-xs text-fg-3">{o.protocol}</span>
                 </td>
-                <td className="px-5 py-2.5">{FUNCTIONS[o.function]?.label ?? o.function}</td>
+                <td className="px-5 py-2.5">{fnLabel(o.function)}</td>
                 <td className="figure px-5 py-2.5 text-fg">{o.algorithm ?? '—'}</td>
                 <td className="px-5 py-2.5"><ClassBadge cls={o.classification} compact /></td>
                 <td className="max-w-72 truncate px-5 py-2.5 text-fg-3" title={o.note ?? undefined}>{o.note ?? ''}</td>

@@ -5,10 +5,11 @@ import json
 import sys
 from pathlib import Path
 
+from fieldbook.model import FUNCTIONS
 from fieldbook.scan import run_scan
-from fieldbook.scope import ScopeError, load_allowlist
+from fieldbook.scope import DEFAULT_ALLOWLIST, ScopeError, load_allowlist
 
-MATRIX = ("key_exchange", "server_auth", "cert_key", "cert_signature", "host_key", "symmetric")
+MATRIX = tuple(f for f in FUNCTIONS if f != "key_exchange_supported")
 SHORT = {
     "quantum-vulnerable": "VULN", "hybrid-pq": "HYBRID", "pq": "PQ",
     "symmetric-review": "sym", "unknown": "UNKNOWN", "unsupported": "UNSUPP",
@@ -42,7 +43,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="fieldbook", description="Fieldbook cryptographic discovery")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("scan", help="scan every target in the allowlist")
-    s.add_argument("--allowlist", default="config/allowlist.yaml")
+    s.add_argument("--allowlist", default=DEFAULT_ALLOWLIST)
     s.add_argument("--ca", default="/ca/ca.crt", help="lab CA used to verify certificates")
     s.add_argument("--out", default="scans")
     args = ap.parse_args(argv)

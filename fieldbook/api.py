@@ -2,6 +2,7 @@
 accepts a target: scans always cover exactly the allowlist file."""
 
 import asyncio
+import functools
 import os
 import threading
 from contextlib import asynccontextmanager
@@ -13,13 +14,18 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from fieldbook import db
+from fieldbook.agents.baseline import baseline
+from fieldbook.agents.claims import review
 from fieldbook.classify import RULES
+from fieldbook.knowledge import store
 from fieldbook.model import now
+from fieldbook.prioritize import DEFAULT_ASSETS, load_assets, prioritize
 from fieldbook.scan import new_scan_id, run_scan
-from fieldbook.scope import load_allowlist
+from fieldbook.scope import DEFAULT_ALLOWLIST, load_allowlist
 
-ALLOWLIST = os.environ.get("FIELDBOOK_ALLOWLIST", "config/allowlist.yaml")
+ALLOWLIST = os.environ.get("FIELDBOOK_ALLOWLIST", DEFAULT_ALLOWLIST)
 CA = os.environ.get("FIELDBOOK_CA", "/ca/ca.crt")
+ASSETS = os.environ.get("FIELDBOOK_ASSETS", DEFAULT_ASSETS)
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
 _scan_lock = threading.Lock()  # one scan at a time
 
@@ -27,6 +33,7 @@ _scan_lock = threading.Lock()  # one scan at a time
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.init()
+    store.load()  # standards passages, if `make knowledge` has fetched them
     yield
 
 
@@ -45,9 +52,8 @@ async def local_only(request: Request, call_next):
         return JSONResponse({"detail": "missing X-Fieldbook-Client header"}, status_code=403)
     response = await call_next(request)
     if not request.url.path.startswith(("/api/", "/assets/")):
-        response.headers["Cache-Control"] = (
-            "no-cache"  # index.html must pick up new builds; assets are hashed
-        )
+        # index.html must pick up new builds; assets are hashed.
+        response.headers["Cache-Control"] = "no-cache"
     return response
 
 
@@ -116,6 +122,21 @@ def evidence(scan_id: str, evidence_id: str):
     )
 
 
+@app.get("/api/scans/{scan_id}/plan")
+def plan(scan_id: str):
+    """Both priority lanes and the validated report for one scan. Today the report comes from the
+    deterministic baseline; the AI analyst (with your own model key) plugs in here later."""
+    s = db.get_scan(scan_id)
+    if not s:
+        return JSONResponse({"detail": "scan not found"}, status_code=404)
+    items = prioritize(s, load_assets(ASSETS), ASSETS, ALLOWLIST)
+    claims = baseline(s, items, functools.cache(store.search))  # same query per service
+    passages = store.get(sorted({i for c in claims for i in c.citation_ids}))
+    reviewed = review(claims, {o["id"]: o for o in s["observations"]}, passages)
+    return {"scan_id": scan_id, "source": "baseline", "items": [asdict(i) for i in items], "claims": reviewed,
+            "passages": passages}  # fmt: skip
+
+
 TERMINAL = {"scan_saved", "scan_failed"}
 
 
@@ -133,9 +154,8 @@ async def events(scan_id: str, request: Request):
                 if r["kind"] in TERMINAL:
                     return
             idle = 0 if rows else idle + 1
-            if (
-                idle > 600
-            ):  # ~5 minutes with nothing new: stop rather than hold the connection forever
+            # ~5 minutes with nothing new: stop rather than hold the connection forever.
+            if idle > 600:
                 return
             await asyncio.sleep(0.5)
 
