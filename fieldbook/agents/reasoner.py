@@ -13,6 +13,8 @@ providers, or replaying recorded answers, means swapping this object.
 import hashlib
 import json
 import os
+import threading
+import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Protocol
@@ -35,6 +37,7 @@ class Usage:
     output_tokens: int
     prompt_sha256: str  # the event log keeps the hash and size of prompts, never the text
     prompt_chars: int
+    duration_ms: int = 0  # wall time of the call (recordings made before this field read as 0)
 
 
 # List price in dollars per million tokens (input, output). A model missing here reports no cost.
@@ -59,9 +62,12 @@ def prompt_hash(system: str, user: str, schema: dict) -> str:
 
 
 class Claude:
-    def __init__(self, model: str = MODEL, effort: str = EFFORT) -> None:
+    def __init__(
+        self, model: str = MODEL, effort: str = EFFORT, timeout: float | None = None
+    ) -> None:
+        """`timeout` (seconds) bounds each call; a call that runs over raises ReasonerError."""
         try:
-            self.client = anthropic.Anthropic()
+            self.client = anthropic.Anthropic(**({"timeout": timeout} if timeout else {}))
         except anthropic.AnthropicError as e:  # e.g. a named profile that does not exist
             raise ReasonerError(f"{NO_KEY} ({e})") from e
         self.model, self.effort = model, effort
@@ -69,6 +75,7 @@ class Claude:
     def structured(self, system: str, user: str, schema: dict) -> tuple[dict, Usage]:
         # Structured outputs guarantee the reply is JSON matching the schema. Server-side
         # fallbacks retry on another model if this one declines for a safety reason.
+        t0 = time.monotonic()
         try:
             r = self.client.beta.messages.create(
                 model=self.model,
@@ -92,7 +99,8 @@ class Claude:
             raise ReasonerError(f"model stopped early: {r.stop_reason}")
         text = next(b.text for b in r.content if b.type == "text")
         usage = Usage(r.model, r.usage.input_tokens, r.usage.output_tokens,
-                      prompt_hash(system, user, schema), len(system) + len(user))  # fmt: skip
+                      prompt_hash(system, user, schema), len(system) + len(user),
+                      round((time.monotonic() - t0) * 1000))  # fmt: skip
         return json.loads(text), usage
 
 
@@ -102,15 +110,19 @@ class Recorded:
     def __init__(self, path: str | Path, live: Reasoner | None = None) -> None:
         self.path, self.live = Path(path), live
         self.answers = json.loads(self.path.read_text()) if self.path.exists() else {}
+        self._lock = threading.Lock()  # parallel workers record into the same file
 
     def structured(self, system: str, user: str, schema: dict) -> tuple[dict, Usage]:
         key = prompt_hash(system, user, schema)
         if key not in self.answers:
             if not self.live:
                 raise ReasonerError(f"no recorded answer for prompt {key[:12]}")
-            out, usage = self.live.structured(system, user, schema)
-            self.answers[key] = {"output": out, "usage": asdict(usage)}
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.path.write_text(json.dumps(self.answers, indent=1, sort_keys=True))
+            out, usage = self.live.structured(
+                system, user, schema
+            )  # outside the lock: calls overlap
+            with self._lock:
+                self.answers[key] = {"output": out, "usage": asdict(usage)}
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                self.path.write_text(json.dumps(self.answers, indent=1, sort_keys=True))
         a = self.answers[key]
         return a["output"], Usage(**a["usage"])

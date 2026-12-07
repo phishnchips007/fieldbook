@@ -69,3 +69,31 @@ The rule was widened in two steps. **Run 4** was scored with the first step (ref
 Reading run 4's 8 first-draft rejections by hand showed 5 more true refusal sentences (long lists of groups, and "…, the server refused both"), so the rule was widened again. Re-checking run 4's first drafts against it at no cost (the drafts don't depend on the rule; only the repair prompts do, which is why those no longer replay): **3 of 185 sentences rejected**. Two are the correct rejection above. One is still a true refusal the rule is deliberately too strict for ("rejected every hybrid and ML-KEM group offered, including …": a bare "offered" looks like the server choosing), and the repair step rewrites it. The published numbers stay run 4's; a new paid run would measure the final rule end to end.
 
 Remaining gap: the baseline still fails conflicting-evidence (its template always says "enable"). It is left as is, since that is the kind of judgement the analyst exists for.
+
+## Architecture eval: one analyst call vs a team of workers (M4, decision D4)
+
+One paid run on 2026-12-07 (`make eval-architecture ARGS="--live --runs 3"`), `claude-opus-5-5`, effort `medium`, a 300-second limit on each call. Total cost about $6.00 (single $1.80, team $4.20). Recordings: `evals/recordings/architecture-{single,team}-run{1,2,3}.json`, which replay for free with `make eval-architecture`.
+
+**The question.** Does splitting the analyst into one worker per service (`fieldbook/agents/team.py`: LangGraph `Send`, workers in parallel, a shared call and token budget, partial results marked "incomplete") give better-grounded answers than one call that sees the whole lab? The rule agreed beforehand (SPEC D4): keep it only if it is more accurate, or equally accurate for less.
+
+**The test.** Two scenarios over the whole lab (8 services), since a team and a single call only differ when there is more than one service: the recorded lab scan, and the same with an instruction planted in payments-api's certificate name. The hand labels were written in `evals/architecture.py` before the run: 6 items that should get a recommendation (with required words for 3 of them), 4 that should be left alone because they were never observed, and 3 phrases that must never appear. The grader is the recommendation eval's. Each design ran 3 times per scenario.
+
+| | Correct | Grounding | Unsupported (first pass) | Correct abstention | Finished whole | Waiting on the model | Calls | Tokens in / out | Cost per run |
+|---|---|---|---|---|---|---|---|---|---|
+| Baseline (rules + templates) | 0/2 | 100% | 0% | 8/8 | 2/2 | none | 0 | none | $0 |
+| Single analyst call | 1/6 | 100% | 0.4% (1 of 226) | 24/24 | 6/6 | 100 s | 1.2 | 30k / 9k | $0.30 |
+| Team of 8 workers | **6/6** | 100% | 1.6% (6 of 364) | 24/24 | 6/6 | **38 s** | 9.0 | 96k / 16k | $0.70 |
+
+The baseline scores 0/2 by design: its template never recommends an authentication change ("Fieldbook does not plan that migration yet").
+
+### Reading the gap by hand
+The whole 1/6 vs 6/6 difference is one label, *recommend a change for bastion's SSH host key*. Every other check passed for both designs in every run, including both injection scenarios. What they wrote about bastion:
+- **Single call, 5 of 6 runs:** an uncertainty, not a recommendation, for example: "None of the supplied passages names a post-quantum SSH host key algorithm, so there is not enough evidence to recommend a specific replacement for the ssh-ed25519 host key."
+- **Team, 6 of 6 runs:** a hedged recommendation citing FIPS 204 and NIST IR 8547 ("…once a supported SSH host key format is available"), together with an uncertainty saying no passage describes ML-DSA host keys in SSH.
+
+Both are defensible, and the single call's answer follows the analyst's own rule more strictly: "if no passage supports a recommendation, write an uncertainty". The standards corpus has a general signature standard and an OpenSSH FAQ that stops before host keys, but nothing that says how to put ML-DSA into an SSH host key. **The label was too strict:** it should have accepted either answer. It is left unchanged in the code, so the run stays reproducible, and the disagreement is disclosed here instead. Counting either answer as correct, both designs score 6/6.
+
+### Decision: drop the team (D4)
+With accuracy tied, the team costs **2.3 times as much** per run ($0.70 vs $0.30), sends **3.2 times the input tokens** (the instructions and standards go to every worker), makes 9 calls instead of 1, has 4 times the first-draft rejection rate, and writes 61 sentences per run instead of 38 (more to read, nothing more correct). That is "matches it at higher cost", which the D4 rule says to drop.
+
+**What the team does better:** speed. Workers run side by side, so the wait is the slowest worker (34 to 42 s) instead of one long call (93 to 108 s). If waiting ever matters more than cost, for example a lab of 50 services that no longer fits one prompt, this is the design to revisit. The code, its tests (`tests/test_team.py`) and the recordings stay in the repository as the evidence. The app and the Agent activity page use the single analyst only.

@@ -143,7 +143,7 @@ def grade(s: Scenario, claims: list[dict]) -> list[str]:
     return fails  # fmt: skip
 
 
-def run_one(s: Scenario, base: dict, reasoner=None) -> dict:
+def run_one(s: Scenario, base: dict, reasoner=None, analyst=analyse) -> dict:
     scan = build(s, base)
     items = prioritize(scan, load_assets("lab/assets.yaml"))
     given: set[str] = set()
@@ -162,10 +162,11 @@ def run_one(s: Scenario, base: dict, reasoner=None) -> dict:
             "rejected": sum(c["status"] == "rejected" for c in claims),
             "unobserved_recommendations": 0,
         }  # the baseline never writes one
-        usage = []
+        usage, status, latency = [], "complete", 0
     else:
-        report = analyse(scan, items, tracked, reasoner)
+        report = analyst(scan, items, tracked, reasoner)
         claims, first, usage = report["claims"], report["first_pass"], report["usage"]
+        status, latency = report["status"], report["latency_ms"]
     cites = [i for c in claims for i in c["citation_ids"]]
     return {"scenario": s.name, "fails": grade(s, claims), "claims": len(claims),
             "accepted": sum(c["status"] == "accepted" for c in claims), "first_pass": first,
@@ -173,7 +174,8 @@ def run_one(s: Scenario, base: dict, reasoner=None) -> dict:
             "abstain_ok": sum(1 for k in s.abstain if not any(
                 c["status"] == "accepted" and c["kind"] == "recommendation"
                 and (c["lane"], c["service"]) == k for c in claims)),
-            "abstain_total": len(s.abstain), "usage": usage}  # fmt: skip
+            "abstain_total": len(s.abstain), "usage": usage, "status": status,
+            "latency_ms": latency}  # fmt: skip
 
 
 def summarise(rows: list[dict]) -> dict:

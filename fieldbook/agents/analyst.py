@@ -115,6 +115,26 @@ def queries(scan: dict, items: list[Item]) -> list[str]:
     return list(dict.fromkeys(q))
 
 
+def prompt_for(scan: dict, items: list[Item], passages: dict[str, dict]) -> str:
+    """The user prompt: the ranked items, then the scan and standards data, marked untrusted."""
+    services = sorted({it.service for it in items})
+    data = {
+        "observations": [o for o in redact(scan) if o["target"] in services],
+        "passages": [{k: p[k] for k in ("id", "publisher", "title", "status", "section", "text")}
+                     for p in passages.values()],
+    }  # fmt: skip
+    priorities = [{k: v for k, v in asdict(it).items() if k != "observation_ids"} for it in items]
+    return (f"<priorities>\n{json.dumps(priorities, indent=1)}\n</priorities>\n\n"
+            f"<untrusted_data>\n{json.dumps(data, indent=1)}\n</untrusted_data>\n\n"
+            "Write the claims for every priority item.")  # fmt: skip
+
+
+def repair_prompt(prompt: str, rejected: list[dict]) -> str:
+    ask = [{k: c[k] for k in ("lane", "service", "kind", "text", "observation_ids",
+                              "citation_ids", "quoted_spans", "problems")} for c in rejected]  # fmt: skip
+    return f"{prompt}\n\n{REPAIR}\n<rejected>\n{json.dumps(ask, indent=1)}\n</rejected>"
+
+
 class State(TypedDict, total=False):
     """What the graph carries from step to step."""
 
@@ -144,21 +164,9 @@ def graph(retrieve: Retriever, reasoner: Reasoner):
 
     def write(st: State) -> State:
         t0 = time.monotonic()
-        scan, items, passages = st["scan"], st["items"], st["passages"]
-        services = sorted({it.service for it in items})
-        data = {
-            "observations": [o for o in redact(scan) if o["target"] in services],
-            "passages": [{k: p[k] for k in ("id", "publisher", "title", "status", "section", "text")}
-                         for p in passages.values()],
-        }  # fmt: skip
-        priorities = [
-            {k: v for k, v in asdict(it).items() if k != "observation_ids"} for it in items
-        ]
-        prompt = (f"<priorities>\n{json.dumps(priorities, indent=1)}\n</priorities>\n\n"
-                  f"<untrusted_data>\n{json.dumps(data, indent=1)}\n</untrusted_data>\n\n"
-                  "Write the claims for every priority item.")  # fmt: skip
+        prompt = prompt_for(st["scan"], st["items"], st["passages"])
         out, usage = reasoner.structured(SYSTEM, prompt, _schema(st))
-        claims = review(_claims(out), _observations(st), passages, unobserved(st["items"]))
+        claims = review(_claims(out), _observations(st), st["passages"], unobserved(st["items"]))
         rejected = sum(c["status"] == "rejected" for c in claims)
         # How often the model itself tried to advise on a service it could not see (before the
         # validator stopped it): the eval reports this so the safety net can't hide a weak prompt.
@@ -175,10 +183,7 @@ def graph(retrieve: Retriever, reasoner: Reasoner):
     def repair(st: State) -> State:
         t0 = time.monotonic()
         rejected = [c for c in st["claims"] if c["status"] == "rejected"]
-        ask = [{k: c[k] for k in ("lane", "service", "kind", "text", "observation_ids",
-                                  "citation_ids", "quoted_spans", "problems")} for c in rejected]  # fmt: skip
-        user = f"{st['prompt']}\n\n{REPAIR}\n<rejected>\n{json.dumps(ask, indent=1)}\n</rejected>"
-        fix, usage = reasoner.structured(SYSTEM, user, _schema(st))
+        fix, usage = reasoner.structured(SYSTEM, repair_prompt(st["prompt"], rejected), _schema(st))
         fixed = review(_claims(fix, start=len(st["claims"])), _observations(st), st["passages"],
                        unobserved(st["items"]))  # fmt: skip
         # A claim still rejected after its one repair stays in the report, marked rejected.
@@ -222,7 +227,9 @@ def analyse(scan: dict, items: list[Item], retrieve: Retriever, reasoner: Reason
             if emit:
                 emit(step)
         sent = len(st.get("trace", []))
-    return {k: st[k] for k in ("claims", "passages", "usage", "first_pass", "repaired", "trace")}
+    out = {k: st[k] for k in ("claims", "passages", "usage", "first_pass", "repaired", "trace")}
+    # One call after another, so the time the model took is the sum of the calls.
+    return out | {"status": "complete", "latency_ms": sum(u["duration_ms"] for u in st["usage"])}
 
 
 def _observations(st: State) -> dict[str, dict]:
