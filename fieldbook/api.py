@@ -25,6 +25,7 @@ from fieldbook.model import now
 from fieldbook.prioritize import DEFAULT_ASSETS, load_assets, prioritize, unobserved
 from fieldbook.scan import new_scan_id, run_scan
 from fieldbook.scope import DEFAULT_ALLOWLIST, load_allowlist
+from fieldbook.topology import topology
 
 ALLOWLIST = os.environ.get("FIELDBOOK_ALLOWLIST", DEFAULT_ALLOWLIST)
 CA = os.environ.get("FIELDBOOK_CA", "/ca/ca.crt")
@@ -130,6 +131,15 @@ def _plan_inputs(scan_id: str):
     if not s:
         raise HTTPException(404, "scan not found")
     return s, prioritize(s, load_assets(ASSETS), ASSETS, ALLOWLIST)
+
+
+@app.get("/api/scans/{scan_id}/topology")
+def scan_topology(scan_id: str):
+    """Services and the CAs that issued their certificates (observed), plus declared dependencies."""
+    s = db.get_scan(scan_id)
+    if not s:
+        raise HTTPException(404, "scan not found")
+    return topology(s, load_assets(ASSETS), ASSETS)
 
 
 @app.get("/api/scans/{scan_id}/plan")

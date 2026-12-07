@@ -154,7 +154,16 @@ def scan(target: Target, ip: str, ca: str) -> tuple[list[Evidence], list[Observa
         add("cert_key", leaf["key_algorithm"], ev, subject_cn=leaf["subject_cn"], san=leaf["san"],
             not_before=leaf["not_before"], not_after=leaf["not_after"], serial=leaf["serial"],
             chain_length=len(h["certs"]), verified=h["verified"], verify_message=h["verify_message"])  # fmt: skip
-        add("cert_signature", leaf["signature_algorithm"], ev, issuer_cn=leaf["issuer_cn"])
+        # The rest of the chain the server sent (intermediate CAs): who issued whom, for the trust map.
+        chain = [{k: c[k] for k in ("subject_cn", "issuer_cn", "key_algorithm", "signature_algorithm")}
+                 for c in map(describe_cert, h["certs"][1:])]  # fmt: skip
+        add(
+            "cert_signature",
+            leaf["signature_algorithm"],
+            ev,
+            issuer_cn=leaf["issuer_cn"],
+            chain=chain,
+        )
     else:
         for f in ("cert_key", "cert_signature"):
             add(

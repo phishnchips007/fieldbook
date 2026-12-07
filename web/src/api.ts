@@ -88,6 +88,27 @@ export type Plan = {
 
 export type ScanEvent = { seq: number; ts: string; kind: string; target: string | null; data: Record<string, unknown> }
 
+export type TopoLane = { class: Cls; observation_id: string | null } | null
+export type TopoNode = {
+  id: string
+  kind: 'service' | 'ca' | 'declared'
+  label?: string
+  zone?: string
+  protocol?: string
+  key_algorithm?: string | null
+  lanes: { hndl?: TopoLane; auth?: TopoLane }
+}
+export type TopoEdge = {
+  source: string
+  target: string
+  provenance: 'observed' | 'declared'
+  label: string
+  observation_id?: string
+  evidence_id?: string
+  ref?: string
+}
+export type Topology = { nodes: TopoNode[]; edges: TopoEdge[] }
+
 type EvalSummary = { correct: string; grounding: number | null; unsupported: number | null; citation_validity: number | null; abstention: string }
 export type RecommendationEval = {
   date: string
@@ -116,6 +137,7 @@ export const api = {
     if (!r.ok) throw new Error(body.detail ?? `the analyst failed (${r.status})`)
     return body
   },
+  topology: (scanId: string) => get<Topology>(`/api/scans/${scanId}/topology`),
   recommendationEval: () => get<RecommendationEval>('/api/evaluation/recommendation'),
   rules: () => get<Rule[]>('/api/rules').then((r) => r ?? []),
   evidence: (scanId: string, id: string) => get<Evidence>(`/api/scans/${scanId}/evidence/${encodeURIComponent(id)}`),

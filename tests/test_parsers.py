@@ -112,3 +112,12 @@ def test_a_whole_ssh_scan_builds_observations_from_a_transcript(monkeypatch):
     _, obs = ssh.scan(Target("bastion", 22, "ssh", "internal"), "127.0.0.1")
     assert obs[0].id == "ob-bastion-key_exchange-1" and obs[0].status == "observed"
     assert {o.function for o in obs} == set(ssh.MAIN_FUNCTIONS) | {"key_exchange_supported"}
+
+
+def test_chain_records_who_issued_each_certificate():
+    """A server that sends its intermediate CA: the trust map reads issuer and key from the chain."""
+    certs = tls.parse_handshake(read("tls-auth-service-chain.txt"))["certs"]
+    leaf, inter = (tls.describe_cert(c) for c in certs)
+    assert leaf["issuer_cn"] == inter["subject_cn"] == "Fieldbook Lab Internal CA"
+    assert leaf["signature_algorithm"] == "ecdsa-with-SHA384"
+    assert inter["key_algorithm"] == "ECDSA-P-384" and inter["issuer_cn"] == "Fieldbook Lab Test CA"

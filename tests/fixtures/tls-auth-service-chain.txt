@@ -1,0 +1,111 @@
+Connecting to 172.30.0.4
+CONNECTED(00000003)
+depth=2 O=Fieldbook Lab, CN=Fieldbook Lab Test CA
+verify return:1
+depth=1 O=Fieldbook Lab, CN=Fieldbook Lab Internal CA
+verify return:1
+depth=0 O=Fieldbook Lab, CN=auth-service
+verify return:1
+---
+Certificate chain
+ 0 s:O=Fieldbook Lab, CN=auth-service
+   i:O=Fieldbook Lab, CN=Fieldbook Lab Internal CA
+   a:PKEY: RSA, 3072 (bit); sigalg: ecdsa-with-SHA384
+   v:NotBefore: Dec  7 06:14:41 2026 GMT; NotAfter: Mar  7 06:14:41 2027 GMT
+-----BEGIN CERTIFICATE-----
+MIIDSTCCAs6gAwIBAgIUAQjgjBh08HYS2DXqV9wjmwvO/MQwCgYIKoZIzj0EAwMw
+PDEWMBQGA1UECgwNRmllbGRib29rIExhYjEiMCAGA1UEAwwZRmllbGRib29rIExh
+YiBJbnRlcm5hbCBDQTAeFw0yNjEyMDcwNjE0NDFaFw0yNzAzMDcwNjE0NDFaMC8x
+FjAUBgNVBAoMDUZpZWxkYm9vayBMYWIxFTATBgNVBAMMDGF1dGgtc2VydmljZTCC
+AaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBAJZX5c47v85qE78fYgJZxV0T
+UbFELbkZxWPF+jzUffVechSs/nv08exHm3YkwE/1HYGDHlhfwKtwH7o+iVY/zKhM
+TS20yOxL3nMhIXBPTEyfaFbcXfvE16XpitKTqclupkVhAcpw8Z/VloVDDoSu17mW
+vWhdCLrpPiqQ4b4z7Ljk7SoDgDShwyVyZ8oQiK1Hez33HAa/H7vPAIarX/voXZeX
+gEYMUt87/vjxsZm39GfJX8Fv3WaXPpUCZsENgWdOxryrRi3A8diYc95uSU6Zp0Vg
+CE7R+cjG7ou2rkyI5DYxAOyZPTVMxARAJiaUjcOfCrdmoL7BAHL48lN6dbQfl8M0
+O0v2BOP72k87bLQYP7Mt0e1Uv8gpVaidb8zE3KtRDi8yuX/e4C9moU+dVR8wmaWz
+at8w3/LSmpDjN8lb0SSPOW1nT9KR2l33jKiSBlRPDxJI2EXpRBj5FzajsAerXR75
+YrQbBZm0SJz5o/6zqrMb0ubWjg1K5YAHj4tUmPYrJQIDAQABo3AwbjAXBgNVHREE
+EDAOggxhdXRoLXNlcnZpY2UwEwYDVR0lBAwwCgYIKwYBBQUHAwEwHQYDVR0OBBYE
+FKS0/Y0AgXIg6qgzakuP+gVWKHqhMB8GA1UdIwQYMBaAFI7jItvcbsh/fPfOmsAt
+1e16vJnrMAoGCCqGSM49BAMDA2kAMGYCMQCqGm8ih68fgZ0ink0XqH+2RrWlxX9x
+vSMZz+//kOqvnVxvrylBcfzdFHyHsBu2hDECMQCXen6L4rTSnQvqfUK+4LdJFoNX
+Ssjb9TEYWlxcrwDCEsPSxcUp/LhkKhcAE8wkTN4=
+-----END CERTIFICATE-----
+ 1 s:O=Fieldbook Lab, CN=Fieldbook Lab Internal CA
+   i:O=Fieldbook Lab, CN=Fieldbook Lab Test CA
+   a:PKEY: EC, (secp384r1); sigalg: sha256WithRSAEncryption
+   v:NotBefore: Dec  7 06:14:41 2026 GMT; NotAfter: Jun  5 06:14:41 2027 GMT
+-----BEGIN CERTIFICATE-----
+MIIDujCCAaKgAwIBAgIUatfM2uGYAR5wbF4PdwxAHUnnhfAwDQYJKoZIhvcNAQEL
+BQAwODEWMBQGA1UECgwNRmllbGRib29rIExhYjEeMBwGA1UEAwwVRmllbGRib29r
+IExhYiBUZXN0IENBMB4XDTI2MTIwNzA2MTQ0MVoXDTI3MDYwNTA2MTQ0MVowPDEW
+MBQGA1UECgwNRmllbGRib29rIExhYjEiMCAGA1UEAwwZRmllbGRib29rIExhYiBJ
+bnRlcm5hbCBDQTB2MBAGByqGSM49AgEGBSuBBAAiA2IABA2XzOcb5KUOB/qX7v/J
+Sdiy4NAeRERZKRwZqUUUotRwO9OtDVqFNjj8x9HavhY7PDTobi7FLSjw7HHzym7l
+1ggrdokCkwM97IbI646FNU0WTF9qaeI0oIr5qgOoPZjrfKNmMGQwEgYDVR0TAQH/
+BAgwBgEB/wIBADAOBgNVHQ8BAf8EBAMCAQYwHQYDVR0OBBYEFI7jItvcbsh/fPfO
+msAt1e16vJnrMB8GA1UdIwQYMBaAFJ7fbJrHBnH1l0kJdQPn962YuEFfMA0GCSqG
+SIb3DQEBCwUAA4ICAQAFDkWL4kAstKZkxuHFHopzijd3iBr41e27vtq3XbgHjBE2
+GRExmzBfoM5t6lVipI1P5UvcfFhd4yBBUc7j71UsPWb2l/SPgBLCHlulmiWd5mUd
+2ajL3IAEK8NIq4bBOJZ1r4cWiMygcIOv2MxQXY6QJ26nxmIsAu8goHWGOga/tfL5
+NwM9UOfAXti9IPINDNenh1Nqql+G++MSG+EJrOWEGRiGqPRGSf1I1XOqMRuYw0Ca
+wx+t1H7l+RAN+so0Ksr3c87A2eMrzFJoVSuSJD6BDk7pwyGsVByccOr/3dSI1UCl
+dptXCv8uubK2ODYGkbta/WAonQzCEPHbn79sUrYdkmpqxSrw2pESKqQcYK1zNdnh
+Nr6aN8vJyifL0zTlq8zz9wpBYsKmNqoRICV1z1rZAwq/hH3ax38ytBxe6dfNB//Z
+rEyPFggWpuK902AbnMHHDLs5KgcwGZxjMys1ruK2/nzB0UqttmEZB1CSj0BLWdga
+eeEDqD1Zq+CIds6l7cMxR3lrlip0EyFDz319KgoOIjg4llKDbt2WBRpl0CtVxg42
+JxfPGEwFvF86HlFcv7vnbzJi3/7DKFrL87d364kMld0Zb3mcudDssH1VK/O4W1O4
+olYWxrFShpDBfvCZM2IAgIOWMZeC23/241BS1ST86P1ggGkwyPH8+Z2oTzR2Xw==
+-----END CERTIFICATE-----
+---
+Server certificate
+subject=O=Fieldbook Lab, CN=auth-service
+issuer=O=Fieldbook Lab, CN=Fieldbook Lab Internal CA
+---
+No client certificate CA names sent
+Peer signing digest: SHA256
+Peer signature type: rsa_pss_rsae_sha256
+Negotiated TLS1.3 group: X25519MLKEM768
+---
+SSL handshake has read 3568 bytes and written 1609 bytes
+Verification: OK
+Verified peername: auth-service
+---
+New, TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256
+Protocol: TLSv1.3
+Server public key is 3072 bit
+This TLS version forbids renegotiation.
+No ALPN negotiated
+Early data was not sent
+Verify return code: 0 (ok)
+---
+---
+Post-Handshake New Session Ticket arrived:
+SSL-Session:
+    Protocol  : TLSv1.3
+    Cipher    : TLS_AES_128_GCM_SHA256
+    Session-ID: 553142267D4843B929A050DC7621DE7B3DC78DC42F3A36717AC6F96B3241757B
+    Session-ID-ctx: 
+    Resumption PSK: 1112213DD1E931B10E58904FC41D9F9C440C3D57D3DE15A107C37371E3428D0C
+    PSK identity: None
+    PSK identity hint: None
+    SRP username: None
+    TLS session ticket lifetime hint: 604800 (seconds)
+    TLS session ticket:
+    0000 - 3c b3 0d 7a af f3 de f7-f6 71 9e 50 25 b2 59 4d   <..z.....q.P%.YM
+    0010 - 43 3c 65 ca 26 df eb 3b-c0 47 37 2b d4 dd e1 b6   C<e.&..;.G7+....
+    0020 - c5 45 03 5d 44 e8 0f fd-e8 10 41 0c 58 24 38 12   .E.]D.....A.X$8.
+    0030 - 4b 7d d2 49 f7 07 e5 92-61 26 52 04 75 da ee 16   K}.I....a&R.u...
+    0040 - 4e b6 f3 8a 76 f4 c6 d9-cb e8 98 fb 62 91 84 7a   N...v.......b..z
+    0050 - cd 89 32 8d db 92 df d6-d3 91 a0 e0 44 7b 50 01   ..2.........D{P.
+    0060 - 2c 8b 0f 05 28 9d b4 e3-c0                        ,...(....
+
+    Start Time: 1796624111DONE
+
+    Timeout   : 7200 (sec)
+    Verify return code: 0 (ok)
+    Extended master secret: no
+    Max Early Data: 0
+---
+read R BLOCK

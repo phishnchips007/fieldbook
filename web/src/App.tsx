@@ -1,5 +1,5 @@
 import { PencilLine } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { api, type Observation, type Rule, type Scan, type ScanSummary } from './api'
 import { Drawer } from './Drawer'
 import { Inventory } from './Inventory'
@@ -8,9 +8,18 @@ import { apply, startLive, type Live } from './LiveScan'
 import { Overview } from './Overview'
 import { BrandMark, SketchDefs } from './Sketch'
 
+// The map library is large: loaded only when the Topology page is opened.
+const Topology = lazy(() => import('./Topology').then((m) => ({ default: m.Topology })))
+
 const PAGES = [
   { id: 'overview', label: 'Overview', title: null, sub: null },
   { id: 'inventory', label: 'Inventory', title: 'Inventory', sub: 'Every observation from the latest survey, with the evidence it came from.' },
+  {
+    id: 'topology',
+    label: 'Topology',
+    title: 'Topology',
+    sub: 'Which certificate authority each service depends on, and what talks to what. Every line says how it is known.',
+  },
   {
     id: 'migration',
     label: 'Migration',
@@ -119,6 +128,10 @@ export function App() {
             <Overview scan={scan} history={history} live={live} onOpen={setOpen} onRun={run} running={running} />
           ) : page === 'inventory' ? (
             <Inventory scan={scan} onOpen={setOpen} />
+          ) : page === 'topology' ? (
+            <Suspense fallback={<p className="surface px-6 py-16 text-center">Drawing the map…</p>}>
+              <Topology scan={scan} onOpen={setOpen} />
+            </Suspense>
           ) : (
             <Migration scan={scan} onOpen={setOpen} />
           ))}

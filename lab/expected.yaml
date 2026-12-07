@@ -5,28 +5,28 @@ targets:
     key_exchange:   {algorithm: X25519MLKEM768, class: hybrid-pq}
     server_auth:    {algorithm: ecdsa_secp256r1_sha256, class: quantum-vulnerable}
     cert_key:       {algorithm: ECDSA-P-256, class: quantum-vulnerable}
-    cert_signature: {algorithm: sha256WithRSAEncryption, class: quantum-vulnerable}  # signed by RSA lab CA
+    cert_signature: {algorithm: sha384WithRSAEncryption, class: quantum-vulnerable}  # signed by the RSA public CA
     symmetric:      {class: symmetric-review}
     supported:      {exact: [X25519MLKEM768, X25519, P-256]}
   payments-api:      # ssl_ecdh_curve X25519:prime256v1, RSA-2048 cert
     key_exchange:   {algorithm: X25519, class: quantum-vulnerable}
     server_auth:    {algorithm: rsa_pss_rsae_sha256, class: quantum-vulnerable}
     cert_key:       {algorithm: RSA-2048, class: quantum-vulnerable}
-    cert_signature: {algorithm: sha256WithRSAEncryption, class: quantum-vulnerable}
+    cert_signature: {algorithm: sha384WithRSAEncryption, class: quantum-vulnerable}
     symmetric:      {class: symmetric-review}
     supported:      {exact: [X25519, P-256]}
   auth-service:      # Go crypto/tls defaults, RSA-3072 cert
     key_exchange:   {algorithm: X25519MLKEM768, class: hybrid-pq}
     server_auth:    {algorithm: rsa_pss_rsae_sha256, class: quantum-vulnerable}
     cert_key:       {algorithm: RSA-3072, class: quantum-vulnerable}
-    cert_signature: {algorithm: sha256WithRSAEncryption, class: quantum-vulnerable}
+    cert_signature: {algorithm: ecdsa-with-SHA384, class: quantum-vulnerable}  # signed by the ECDSA internal CA
     symmetric:      {class: symmetric-review}
     supported:      {includes: [X25519MLKEM768, X25519]}   # exact list depends on the Go version
   internal-api:      # TLS 1.2 only, prime256v1
     key_exchange:   {algorithm: P-256, class: quantum-vulnerable}
     server_auth:    {algorithm: rsa_pss_rsae_sha256, class: quantum-vulnerable}
     cert_key:       {algorithm: RSA-2048, class: quantum-vulnerable}
-    cert_signature: {algorithm: sha256WithRSAEncryption, class: quantum-vulnerable}
+    cert_signature: {algorithm: ecdsa-with-SHA384, class: quantum-vulnerable}  # signed by the ECDSA internal CA
     symmetric:      {class: symmetric-review}
     supported:      {exact: [P-256]}
   legacy-reports:    # TLS 1.0 only at security level 0

@@ -85,7 +85,7 @@ export function Drawer({ scanId, obs, rules, onClose }: Props) {
                 {params.map(([k, v]) => (
                   <div key={k} className="contents">
                     <dt>{k.replaceAll('_', ' ')}</dt>
-                    <dd className="figure break-words text-fg">{Array.isArray(v) ? v.join(', ') || '—' : String(v)}</dd>
+                    <dd className="figure break-words text-fg">{show(v)}</dd>
                   </div>
                 ))}
               </dl>
@@ -148,4 +148,13 @@ function EvidenceView({ ev, needle }: { ev: Evidence; needle: string | null }) {
       <p className="mt-2 text-xs text-fg-3">Highlighted lines contain the observed value. Output is stored exactly as the probe printed it.</p>
     </>
   )
+}
+
+/** A parameter as text. A certificate chain entry reads "CA (key), issued by its parent". */
+function show(v: unknown): string {
+  if (!Array.isArray(v)) return String(v)
+  if (!v.length) return '—'
+  return v
+    .map((x) => (x && typeof x === 'object' && 'subject_cn' in x ? `${x.subject_cn} (${x.key_algorithm}), issued by ${x.issuer_cn}` : String(x)))
+    .join('; ')
 }

@@ -80,3 +80,14 @@ def test_the_analyst_says_what_to_fix_when_no_model_key_is_set(monkeypatch, scan
     )  # ignore any `ant auth login` profile
     r = client.post(f"/api/scans/{scan['scan_id']}/analysis", headers={"x-fieldbook-client": "web"})
     assert r.status_code == 503 and "ANTHROPIC_API_KEY" in r.json()["detail"]
+
+
+def test_topology_draws_every_target_and_the_declared_dependencies(monkeypatch, scan):
+    monkeypatch.setattr(api.db, "get_scan", lambda sid: scan if sid == scan["scan_id"] else None)
+    body = client.get(f"/api/scans/{scan['scan_id']}/topology").json()
+    ids = {n["id"] for n in body["nodes"]}
+    assert {t["name"] for t in scan["targets"]} <= ids
+    assert {"payments-api", "auth-service"} <= {
+        e["target"] for e in body["edges"] if e["provenance"] == "declared"
+    }
+    assert client.get("/api/scans/nope/topology").status_code == 404
