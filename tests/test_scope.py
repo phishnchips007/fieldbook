@@ -4,7 +4,7 @@ import socket
 
 import pytest
 
-from quantumshield.scope import ScopeError, Target, load_allowlist, resolve_pinned
+from fieldbook.scope import ScopeError, Target, load_allowlist, resolve_pinned
 
 
 @pytest.fixture

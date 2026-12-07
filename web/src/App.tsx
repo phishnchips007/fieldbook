@@ -1,0 +1,134 @@
+import { PencilLine } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { api, type Observation, type Rule, type Scan, type ScanSummary } from './api'
+import { Drawer } from './Drawer'
+import { Inventory } from './Inventory'
+import { apply, startLive, type Live } from './LiveScan'
+import { Overview } from './Overview'
+import { BrandMark, SketchDefs } from './Sketch'
+
+const PAGES = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'inventory', label: 'Inventory' },
+] as const
+type Page = (typeof PAGES)[number]['id']
+
+function usePage(): Page {
+  const read = () => (PAGES.some((p) => `#/${p.id}` === location.hash) ? location.hash.slice(2) : 'overview') as Page
+  const [page, setPage] = useState(read)
+  useEffect(() => {
+    const on = () => setPage(read())
+    addEventListener('hashchange', on)
+    return () => removeEventListener('hashchange', on)
+  }, [])
+  return page
+}
+
+export function App() {
+  const page = usePage()
+  const [scan, setScan] = useState<Scan | null>(null)
+  const [history, setHistory] = useState<ScanSummary[]>([])
+  const [rules, setRules] = useState<Rule[]>([])
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [live, setLive] = useState<Live | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [open, setOpen] = useState<Observation | null>(null)
+  const closeDrawer = useCallback(() => setOpen(null), [])
+
+  const load = useCallback(async () => {
+    try {
+      const [s, h, r] = await Promise.all([api.latest(), api.scans(), api.rules()])
+      setScan(s)
+      setHistory(h)
+      setRules(r)
+      setState('ready')
+    } catch {
+      setState('error')
+    }
+  }, [])
+  useEffect(() => void load(), [load])
+
+  const running = !!live && !live.done
+  const run = async () => {
+    setError(null)
+    try {
+      const id = await api.startScan()
+      setLive(startLive(id))
+      const stop = api.follow(id, (e) => {
+        setLive((l) => (l ? apply(l, e) : l))
+        if (e.kind === 'scan_saved' || e.kind === 'scan_failed') {
+          stop()
+          void load()
+        }
+      })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Scan failed to start')
+    }
+  }
+
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-[1400px] flex-col px-4 sm:px-8">
+      <header className="flex flex-wrap items-center gap-x-8 gap-y-4 border-b border-line py-5">
+        <a href="#/overview" className="flex items-center gap-3">
+          <BrandMark size={32} />
+          <span>
+            <span className="block font-serif text-[21px] leading-6 text-fg">Fieldbook</span>
+            <span className="block text-xs text-fg-3">Cryptographic field survey</span>
+          </span>
+        </a>
+        <nav aria-label="Main" className="flex gap-1">
+          {PAGES.map((p) => (
+            <a
+              key={p.id}
+              href={`#/${p.id}`}
+              aria-current={page === p.id ? 'page' : undefined}
+              className="rounded-lg px-3 py-1.5 text-sm transition-colors hover:text-fg hover:bg-raised aria-[current=page]:bg-raised aria-[current=page]:text-fg"
+            >
+              {p.label}
+            </a>
+          ))}
+        </nav>
+        <button
+          onClick={run}
+          disabled={running || state !== 'ready'}
+          className="ml-auto inline-flex h-9 items-center gap-2 rounded-[10px] bg-ink px-4 text-sm font-medium text-card transition-[transform,opacity] active:scale-[.97] disabled:opacity-60"
+        >
+          <PencilLine aria-hidden size={16} />
+          {running ? 'Surveying…' : 'Run survey'}
+        </button>
+      </header>
+
+      <main className="flex-1 py-8">
+        {page === 'inventory' && (
+          <div className="mb-6">
+            <h1 className="font-serif text-4xl font-normal tracking-[-0.02em]">Inventory</h1>
+            <p className="mt-2">Every observation from the latest survey, with the evidence it came from.</p>
+          </div>
+        )}
+        {error && <p role="alert" className="mb-4 rounded-xl border border-exposure/30 bg-exposure/5 px-4 py-3 text-fg">{error}</p>}
+        {state === 'loading' && <p className="surface px-6 py-16 text-center">Loading…</p>}
+        {state === 'error' && (
+          <p role="alert" className="surface px-6 py-16 text-center">
+            Can't reach the Fieldbook API. Start it with <code className="figure text-fg">make up</code>, then reload.
+          </p>
+        )}
+        {state === 'ready' &&
+          (page === 'overview' ? (
+            <Overview scan={scan} history={history} live={live} onOpen={setOpen} onRun={run} running={running} />
+          ) : (
+            <Inventory scan={scan} onOpen={setOpen} />
+          ))}
+      </main>
+
+      <footer className="flex flex-wrap justify-between gap-2 border-t border-line py-5 text-xs text-fg-3">
+        <span className="inline-flex items-center gap-2">
+          <span className="font-hand text-[17px] text-fg-2">Field notes from the demonstration lab</span> · scans only allowlisted local services
+        </span>
+        <span>Fieldbook v0.1 · experimental</span>
+      </footer>
+
+      <SketchDefs />
+      {open && scan && <Drawer scanId={scan.id} obs={open} rules={rules} onClose={closeDrawer} />}
+    </div>
+  )
+}

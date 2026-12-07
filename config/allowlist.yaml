@@ -1,4 +1,4 @@
-# The ONLY targets QuantumShield may probe. Read at startup; the API and UI cannot change it.
+# The ONLY targets Fieldbook may probe. Read at startup; the API and UI cannot change it.
 # Every name is resolved once and must land inside allowed_cidrs, or the target is refused.
 allowed_cidrs: [172.30.0.0/24]
 targets:

@@ -1,5 +1,5 @@
 # legacy-reports speaks only TLS 1.0 at security level 0: a configuration a modern
-# scanner refuses to complete. QuantumShield must report this as unsupported, not as a pass.
+# scanner refuses to complete. Fieldbook must report this as unsupported, not as a pass.
 FROM alpine:3.22
 RUN apk add --no-cache openssl
 USER nobody

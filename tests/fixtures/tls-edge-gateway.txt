@@ -1,13 +1,13 @@
 Connecting to 172.30.0.6
 CONNECTED(00000003)
-depth=1 O=QuantumShield Lab, CN=QuantumShield Lab Test CA
+depth=1 O=Fieldbook Lab, CN=Fieldbook Lab Test CA
 verify return:1
-depth=0 O=QuantumShield Lab, CN=edge-gateway
+depth=0 O=Fieldbook Lab, CN=edge-gateway
 verify return:1
 ---
 Certificate chain
- 0 s:O=QuantumShield Lab, CN=edge-gateway
-   i:O=QuantumShield Lab, CN=QuantumShield Lab Test CA
+ 0 s:O=Fieldbook Lab, CN=edge-gateway
+   i:O=Fieldbook Lab, CN=Fieldbook Lab Test CA
    a:PKEY: EC, (prime256v1); sigalg: sha256WithRSAEncryption
    v:NotBefore: Dec  7 01:40:08 2026 GMT; NotAfter: Mar  7 01:40:08 2027 GMT
 -----BEGIN CERTIFICATE-----
@@ -34,8 +34,8 @@ cTGkbi96ZhwbqhqwrzEjG7PLVA5yNCZvY42mXtUVx0pWls6c38XTpZ4ppZgC4TSB
 -----END CERTIFICATE-----
 ---
 Server certificate
-subject=O=QuantumShield Lab, CN=edge-gateway
-issuer=O=QuantumShield Lab, CN=QuantumShield Lab Test CA
+subject=O=Fieldbook Lab, CN=edge-gateway
+issuer=O=Fieldbook Lab, CN=Fieldbook Lab Test CA
 ---
 No client certificate CA names sent
 Peer signing digest: SHA256

@@ -1,0 +1,77 @@
+# Fieldbook: demonstration lab + app (api, db, scanner). Everything stays on one private Docker network (fieldbook-lab);
+# no ports are published to the host. Images are pinned by tag (shortcut: pin digests before release, M7).
+name: fieldbook
+
+x-tls: &tls
+  volumes: ["./lab/pki/out:/pki:ro"]
+  networks: [lab]
+  mem_limit: 64m
+  restart: unless-stopped
+
+services:
+  edge-gateway:
+    <<: *tls
+    image: nginx:1.29-alpine
+    volumes: ["./lab/pki/out:/pki:ro", "./lab/nginx/edge-gateway.conf:/etc/nginx/nginx.conf:ro"]
+  payments-api:
+    <<: *tls
+    image: nginx:1.29-alpine
+    volumes: ["./lab/pki/out:/pki:ro", "./lab/nginx/payments-api.conf:/etc/nginx/nginx.conf:ro"]
+  internal-api:
+    <<: *tls
+    image: nginx:1.29-alpine
+    volumes: ["./lab/pki/out:/pki:ro", "./lab/nginx/internal-api.conf:/etc/nginx/nginx.conf:ro"]
+  auth-service:
+    <<: *tls
+    build: ./lab/auth-service
+  legacy-reports:
+    <<: *tls
+    build: ./lab/legacy
+  bastion:
+    build: ./lab/ssh
+    networks: [lab]
+    mem_limit: 64m
+    restart: unless-stopped
+  old-bastion:
+    build: ./lab/ssh
+    environment: [LEGACY=1]
+    networks: [lab]
+    mem_limit: 64m
+    restart: unless-stopped
+  # ledger-db is in the allowlist but deliberately not running (unreachable-service handling).
+
+  # ---- app ----
+  db:
+    image: pgvector/pgvector:pg17
+    environment: [POSTGRES_USER=fieldbook, POSTGRES_PASSWORD=fieldbook, POSTGRES_DB=fieldbook]  # local-only, never published
+    networks: [app]
+    mem_limit: 256m
+    volumes: ["fieldbook-db:/var/lib/postgresql/data"]
+    healthcheck: {test: ["CMD", "pg_isready", "-U", "fieldbook"], interval: 2s, retries: 30}
+  api:
+    build: {context: ., dockerfile: lab/app/Dockerfile}
+    command: ["uvicorn", "fieldbook.api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    ports: ["127.0.0.1:8000:8000"]  # host loopback only
+    environment: [FIELDBOOK_DATABASE_URL=postgresql://fieldbook:fieldbook@db/fieldbook]
+    networks: [lab, app]
+    mem_limit: 256m
+    depends_on: {db: {condition: service_healthy}}
+    volumes: [".:/app:ro", "./lab/pki/out/ca.crt:/ca/ca.crt:ro"]
+  scanner:  # CLI: `make scan`
+    build: {context: ., dockerfile: lab/app/Dockerfile}
+    entrypoint: ["python", "-m", "fieldbook.cli"]
+    profiles: [tools]
+    networks: [lab]
+    mem_limit: 256m
+    read_only: true
+    tmpfs: [/tmp]
+    volumes: [".:/app:ro", "./lab/pki/out/ca.crt:/ca/ca.crt:ro", "./scans:/app/scans"]
+
+networks:
+  lab:
+    ipam:
+      config: [{subnet: 172.30.0.0/24}]
+  app: {}
+
+volumes:
+  fieldbook-db: {}

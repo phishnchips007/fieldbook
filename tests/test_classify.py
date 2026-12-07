@@ -1,7 +1,7 @@
 import pytest
 
-from quantumshield.classify import classify
-from quantumshield.model import Observation
+from fieldbook.classify import classify
+from fieldbook.model import Observation
 
 
 def cls(function, algorithm, status="observed"):

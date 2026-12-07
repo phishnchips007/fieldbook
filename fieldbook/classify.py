@@ -7,7 +7,7 @@ Rules are checked in order; the first match wins. Each rule names its standards 
 import re
 from dataclasses import dataclass
 
-from quantumshield.model import Observation
+from fieldbook.model import Observation
 
 CLASSES = ("quantum-vulnerable", "hybrid-pq", "pq", "symmetric-review", "unknown", "unsupported")
 KEX = {"key_exchange", "key_exchange_supported"}

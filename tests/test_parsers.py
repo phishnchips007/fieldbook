@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from quantumshield.model import Evidence
-from quantumshield.scanners import ssh, tls
+from fieldbook.model import Evidence
+from fieldbook.scanners import ssh, tls
 
 FIX = Path(__file__).parent / "fixtures"
 

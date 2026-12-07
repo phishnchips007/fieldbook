@@ -1,0 +1,159 @@
+/* Direction: a field notebook for cryptography.
+   Product: shows where quantum-vulnerable cryptography lives, function by function, with evidence.
+   Character: patient, hand-checked, quietly urgent.
+   World: a surveyor's notebook. Ruled paper, graph sheets, ink, pencil annotations.
+   Moments: the core samples and the dial, both drawn in hatch and stipple.
+   Signature: pencil annotations in the margin, used only for notes that point at evidence.
+   Colour only means classification: teal = hybrid or post-quantum, rose = exposed, amber = not assessed. */
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-hand: "Caveat", "Segoe Print", cursive;
+
+  --color-paper: #f7f4ee;
+  --color-card: #fdfbf7;
+  --color-raised: #efe9df;
+  --color-raised-2: #e8e0d3;
+  --color-line: rgb(31 27 22 / 0.1);
+  --color-line-strong: rgb(31 27 22 / 0.18);
+  --color-rule: rgb(59 104 168 / 0.13);
+  --color-margin: rgb(190 18 60 / 0.28);
+  --color-ink: #1f1b16;
+  --color-fg: #1f1b16;
+  --color-fg-2: #5e554a;
+  --color-fg-3: #756c60;
+
+  --color-quantum: #0f766e;
+  --color-quantum-ink: #fdfbf7;
+  --color-exposure: #be123c;
+  --color-review: #b45309;
+  --color-neutral: #8a8172;
+
+  --ease-instrument: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-paper font-sans text-[15px] leading-[22px] text-fg-2 antialiased;
+    /* A pencil cursor, tip at the hotspot. Links and buttons keep the hand. */
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M2 22l1.6-5.4L17 3.2a2 2 0 0 1 2.8 0l1 1a2 2 0 0 1 0 2.8L7.4 20.4z' fill='%23f2d27a' stroke='%231f1b16' stroke-width='1.3' stroke-linejoin='round'/%3E%3Cpath d='M15.4 4.8l3.8 3.8' stroke='%231f1b16' stroke-width='1.3'/%3E%3Cpath d='M17 3.2a2 2 0 0 1 2.8 0l1 1a2 2 0 0 1 0 2.8l-1.6 1.6-3.8-3.8z' fill='%23e8a0a8' stroke='%231f1b16' stroke-width='1.3'/%3E%3Cpath d='M2 22l1.6-5.4 3.8 3.8z' fill='%23efe0c0' stroke='%231f1b16' stroke-width='1.3' stroke-linejoin='round'/%3E%3Cpath d='M2 22l.7-2.3 1.6 1.6z' fill='%231f1b16'/%3E%3C/svg%3E")
+        2 22,
+      auto;
+  }
+  a,
+  button:not(:disabled),
+  [role="button"] {
+    cursor: pointer;
+  }
+  ::selection {
+    @apply bg-quantum text-quantum-ink;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-medium text-fg;
+    text-wrap: balance;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
+@utility surface {
+  @apply rounded-2xl border border-line bg-card;
+}
+@utility figure {
+  @apply font-mono tabular-nums;
+}
+/* Graph paper for drawings */
+@utility graph {
+  background-color: var(--color-card);
+  background-image:
+    linear-gradient(var(--color-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+}
+/* Ruled notebook paper with a margin line */
+@utility ruled {
+  background-image:
+    linear-gradient(90deg, transparent 47px, var(--color-margin) 47px, var(--color-margin) 48px, transparent 48px),
+    linear-gradient(var(--color-rule) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    100% 32px;
+  background-position: 0 0, 0 31px;
+}
+/* A hand-drawn underline under section titles */
+@utility scribble {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5.5C20 2.5 38 6.5 60 4s40-1 59 1' fill='none' stroke='%231f1b16' stroke-opacity='.45' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E")
+    left bottom / 100% 7px no-repeat;
+  padding-bottom: 6px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@utility animate-rise {
+  animation: rise 0.45s var(--ease-instrument) both;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Drawing motion. Cores are drilled top-down, leader lines are drawn, notes are written in. */
+@keyframes sk-drill {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes sk-fade {
+  from {
+    opacity: 0;
+  }
+}
+.sk-drill {
+  animation: sk-drill 1s var(--ease-instrument) both;
+}
+.sk-leader {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 1.1s var(--ease-instrument) forwards;
+}
+.sk-fade {
+  animation: sk-fade 0.6s ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-leader {
+    stroke-dashoffset: 0;
+  }
+}

@@ -6,8 +6,8 @@ key exchange, so no credentials are ever sent and nothing runs on the server.
 
 import re
 
-from quantumshield.model import Evidence, Observation, run_probe
-from quantumshield.scope import Target
+from fieldbook.model import Evidence, Observation, run_probe
+from fieldbook.scope import Target
 
 TIMEOUT = 10.0
 # Pseudo-algorithms that signal protocol extensions, not real key exchange methods.
@@ -48,7 +48,7 @@ def scan(
         "-o", "BatchMode=yes", "-o", "PreferredAuthentications=none", "-o", "PubkeyAuthentication=no",
         "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
         "-o", f"HostKeyAlias={target.name}", "-o", "ConnectTimeout=5",
-        "-p", str(target.port), f"qs-probe@{ip}", "true",
+        "-p", str(target.port), f"fieldbook-probe@{ip}", "true",
     ]  # fmt: skip
     ev = run_probe(target.name, "ssh-kexinit", cmd, TIMEOUT)
     p = parse(ev.output)

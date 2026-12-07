@@ -1,13 +1,13 @@
 Connecting to 172.30.0.3
 CONNECTED(00000003)
-depth=1 O=QuantumShield Lab, CN=QuantumShield Lab Test CA
+depth=1 O=Fieldbook Lab, CN=Fieldbook Lab Test CA
 verify return:1
-depth=0 O=QuantumShield Lab, CN=auth-service
+depth=0 O=Fieldbook Lab, CN=auth-service
 verify return:1
 ---
 Certificate chain
- 0 s:O=QuantumShield Lab, CN=auth-service
-   i:O=QuantumShield Lab, CN=QuantumShield Lab Test CA
+ 0 s:O=Fieldbook Lab, CN=auth-service
+   i:O=Fieldbook Lab, CN=Fieldbook Lab Test CA
    a:PKEY: RSA, 3072 (bit); sigalg: sha256WithRSAEncryption
    v:NotBefore: Dec  7 01:40:08 2026 GMT; NotAfter: Mar  7 01:40:08 2027 GMT
 -----BEGIN CERTIFICATE-----
@@ -41,8 +41,8 @@ BwcRzo19d7gUITdUm1chffz0o7p3
 -----END CERTIFICATE-----
 ---
 Server certificate
-subject=O=QuantumShield Lab, CN=auth-service
-issuer=O=QuantumShield Lab, CN=QuantumShield Lab Test CA
+subject=O=Fieldbook Lab, CN=auth-service
+issuer=O=Fieldbook Lab, CN=Fieldbook Lab Test CA
 ---
 No client certificate CA names sent
 Peer signing digest: SHA256

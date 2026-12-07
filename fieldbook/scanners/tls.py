@@ -11,8 +11,8 @@ import re
 from cryptography import x509
 from cryptography.hazmat.primitives.asymmetric import ec, ed448, ed25519, rsa
 
-from quantumshield.model import Evidence, Observation, run_probe
-from quantumshield.scope import Target
+from fieldbook.model import Evidence, Observation, run_probe
+from fieldbook.scope import Target
 
 TIMEOUT = 10.0
 CANDIDATE_GROUPS = (

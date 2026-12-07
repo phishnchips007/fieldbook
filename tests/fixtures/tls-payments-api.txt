@@ -1,13 +1,13 @@
 Connecting to 172.30.0.5
 CONNECTED(00000003)
-depth=1 O=QuantumShield Lab, CN=QuantumShield Lab Test CA
+depth=1 O=Fieldbook Lab, CN=Fieldbook Lab Test CA
 verify return:1
-depth=0 O=QuantumShield Lab, CN=payments-api
+depth=0 O=Fieldbook Lab, CN=payments-api
 verify return:1
 ---
 Certificate chain
- 0 s:O=QuantumShield Lab, CN=payments-api
-   i:O=QuantumShield Lab, CN=QuantumShield Lab Test CA
+ 0 s:O=Fieldbook Lab, CN=payments-api
+   i:O=Fieldbook Lab, CN=Fieldbook Lab Test CA
    a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
    v:NotBefore: Dec  7 01:40:08 2026 GMT; NotAfter: Mar  7 01:40:08 2027 GMT
 -----BEGIN CERTIFICATE-----
@@ -38,8 +38,8 @@ OndRJGfeR+w4xDWeKmbK4R0bxM+jpoJgHwZRmDvCj/37wqelfg==
 -----END CERTIFICATE-----
 ---
 Server certificate
-subject=O=QuantumShield Lab, CN=payments-api
-issuer=O=QuantumShield Lab, CN=QuantumShield Lab Test CA
+subject=O=Fieldbook Lab, CN=payments-api
+issuer=O=Fieldbook Lab, CN=Fieldbook Lab Test CA
 ---
 No client certificate CA names sent
 Peer signing digest: SHA256

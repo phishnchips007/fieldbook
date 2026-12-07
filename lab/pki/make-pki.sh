@@ -8,12 +8,12 @@ mkdir -p "$OUT" && cd "$OUT"
 
 # Lab root CA: RSA-4096 (classical, like most real internal CAs)
 openssl req -x509 -newkey rsa:4096 -nodes -sha256 -days 365 \
-  -keyout ca.key -out ca.crt -subj "/O=QuantumShield Lab/CN=QuantumShield Lab Test CA" 2>/dev/null
+  -keyout ca.key -out ca.crt -subj "/O=Fieldbook Lab/CN=Fieldbook Lab Test CA" 2>/dev/null
 
 leaf() { # name keyspec...
   name=$1; shift
   openssl req -new -newkey "$@" -nodes -keyout "$name.key" -out "$name.csr" \
-    -subj "/O=QuantumShield Lab/CN=$name" 2>/dev/null
+    -subj "/O=Fieldbook Lab/CN=$name" 2>/dev/null
   printf 'subjectAltName=DNS:%s\nextendedKeyUsage=serverAuth\n' "$name" > "$name.ext"
   openssl x509 -req -in "$name.csr" -CA ca.crt -CAkey ca.key -CAcreateserial -sha256 \
     -days 90 -extfile "$name.ext" -out "$name.crt" 2>/dev/null
