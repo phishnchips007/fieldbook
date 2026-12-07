@@ -87,3 +87,20 @@ def test_baseline_report_on_a_real_scan_is_fully_accepted():
         c for c in reviewed if c["problems"]
     ]
     assert {c["kind"] for c in reviewed} >= {"fact", "inference", "uncertainty"}
+
+
+def test_a_group_the_server_refused_does_not_support_a_claim():
+    obs = {"k": {"id": "k", "algorithm": "X25519", "params": {"rejected_groups": ["X448"]}}}
+    claim = Claim("x", "The server negotiated X448.", "fact", ["k"])
+    assert validate(claim, obs, {}) == ["names X448, which nothing it cites contains"]
+
+
+def test_no_recommendation_for_a_service_that_could_not_be_observed():
+    c = Claim("x", "Fix name resolution and rescan.", "recommendation", ["k"], ["c1"],
+              lane="hndl", service="ledger-db")  # fmt: skip
+    unseen = frozenset({("hndl", "ledger-db")})
+    assert validate(c, OBS, CHUNKS) == []
+    assert "could not be observed" in validate(c, OBS, CHUNKS, unseen)[0]
+    # The same next step, written as an uncertainty, is the honest answer and passes.
+    c.kind = "uncertainty"
+    assert validate(c, OBS, CHUNKS, unseen) == []

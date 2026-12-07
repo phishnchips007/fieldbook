@@ -14,12 +14,14 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from fieldbook import db
+from fieldbook.agents.analyst import analyse
 from fieldbook.agents.baseline import baseline
 from fieldbook.agents.claims import review
+from fieldbook.agents.reasoner import Claude, ReasonerError
 from fieldbook.classify import RULES
 from fieldbook.knowledge import store
 from fieldbook.model import now
-from fieldbook.prioritize import DEFAULT_ASSETS, load_assets, prioritize
+from fieldbook.prioritize import DEFAULT_ASSETS, load_assets, prioritize, unobserved
 from fieldbook.scan import new_scan_id, run_scan
 from fieldbook.scope import DEFAULT_ALLOWLIST, load_allowlist
 
@@ -122,19 +124,44 @@ def evidence(scan_id: str, evidence_id: str):
     )
 
 
-@app.get("/api/scans/{scan_id}/plan")
-def plan(scan_id: str):
-    """Both priority lanes and the validated report for one scan. Today the report comes from the
-    deterministic baseline; the AI analyst (with your own model key) plugs in here later."""
+def _plan_inputs(scan_id: str):
     s = db.get_scan(scan_id)
     if not s:
-        return JSONResponse({"detail": "scan not found"}, status_code=404)
-    items = prioritize(s, load_assets(ASSETS), ASSETS, ALLOWLIST)
+        raise HTTPException(404, "scan not found")
+    return s, prioritize(s, load_assets(ASSETS), ASSETS, ALLOWLIST)
+
+
+@app.get("/api/scans/{scan_id}/plan")
+def plan(scan_id: str, source: str = "baseline"):
+    """Both priority lanes and a validated report for one scan. `source=baseline` is written from
+    rules and templates; `source=analyst` is the newest saved AI analyst report, if any."""
+    s, items = _plan_inputs(scan_id)
+    out = {"scan_id": scan_id, "items": [asdict(i) for i in items],
+           "has_analysis": db.latest_analysis(scan_id) is not None}  # fmt: skip
+    if source == "analyst":
+        report = db.latest_analysis(scan_id)
+        if not report:
+            raise HTTPException(404, "no analyst report for this scan yet")
+        return out | {"source": "analyst"} | report
     claims = baseline(s, items, functools.cache(store.search))  # same query per service
     passages = store.get(sorted({i for c in claims for i in c.citation_ids}))
-    reviewed = review(claims, {o["id"]: o for o in s["observations"]}, passages)
-    return {"scan_id": scan_id, "source": "baseline", "items": [asdict(i) for i in items], "claims": reviewed,
-            "passages": passages}  # fmt: skip
+    reviewed = review(claims, {o["id"]: o for o in s["observations"]}, passages, unobserved(items))
+    return out | {"source": "baseline", "claims": reviewed, "passages": passages}
+
+
+@app.post("/api/scans/{scan_id}/analysis")
+def analysis(scan_id: str):
+    """Ask the AI analyst to write the report. A paid model call with the user's own key."""
+    s, items = _plan_inputs(scan_id)
+    try:
+        report = analyse(s, items, functools.cache(store.search), Claude())
+    except ReasonerError as e:
+        raise HTTPException(503, f"the analyst could not run: {e}") from e
+    for u in report["usage"]:
+        db.add_event(scan_id, "model_call", None, u)  # hash and size of the prompt, never the text
+    db.save_analysis(scan_id, report)
+    return {"scan_id": scan_id, "source": "analyst", "items": [asdict(i) for i in items],
+            "has_analysis": True} | report  # fmt: skip
 
 
 TERMINAL = {"scan_saved", "scan_failed"}

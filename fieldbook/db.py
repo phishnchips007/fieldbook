@@ -54,6 +54,13 @@ CREATE TABLE IF NOT EXISTS standards (
   tsv tsvector GENERATED ALWAYS AS (to_tsvector('english', section || ' ' || text)) STORED
 );
 CREATE INDEX IF NOT EXISTS standards_tsv ON standards USING gin (tsv);
+-- AI analyst reports (SPEC §8). Kept, never overwritten: the newest one per scan is shown.
+CREATE TABLE IF NOT EXISTS analyses (
+  id bigserial PRIMARY KEY,
+  scan_id text REFERENCES scans ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  report jsonb NOT NULL
+);
 """
 
 
@@ -171,6 +178,21 @@ def events_after(scan_id: str, after: int) -> list[dict]:
             "SELECT seq, ts, kind, target, data FROM events WHERE scan_id = %s AND seq > %s ORDER BY seq",
             (scan_id, after),
         ).fetchall()
+
+
+def save_analysis(scan_id: str, report: dict) -> None:
+    with connect() as c:
+        c.execute(
+            "INSERT INTO analyses (scan_id, report) VALUES (%s, %s)", (scan_id, Jsonb(report))
+        )
+
+
+def latest_analysis(scan_id: str) -> dict | None:
+    with connect() as c:
+        row = c.execute(
+            "SELECT report FROM analyses WHERE scan_id = %s ORDER BY id DESC LIMIT 1", (scan_id,)
+        ).fetchone()
+    return row and row["report"]
 
 
 def to_json(obj) -> str:

@@ -52,7 +52,9 @@ services:
     build: {context: ., dockerfile: lab/app/Dockerfile}
     command: ["uvicorn", "fieldbook.api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     ports: ["127.0.0.1:8000:8000"]  # host loopback only
-    environment: [FIELDBOOK_DATABASE_URL=postgresql://fieldbook:fieldbook@db/fieldbook]
+    # The AI analyst uses your own key from .env (never committed); without one it stays off.
+    environment: [FIELDBOOK_DATABASE_URL=postgresql://fieldbook:fieldbook@db/fieldbook,
+                  "ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}", "FIELDBOOK_MODEL=${FIELDBOOK_MODEL:-claude-opus-5-5}"]
     networks: [lab, app]
     mem_limit: 256m
     depends_on: {db: {condition: service_healthy}}

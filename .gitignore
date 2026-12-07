@@ -12,3 +12,6 @@ lab/pki/out/
 scans/
 # downloaded standards documents (official sources, not ours to redistribute)
 knowledge/cache/
+
+# Eval run outputs (summaries go to docs/evaluation.md; recordings in evals/recordings are kept)
+evals/results/

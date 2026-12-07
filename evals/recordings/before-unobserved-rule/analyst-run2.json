@@ -1,0 +1,1096 @@
+{
+ "041455f1748842b9e0270524905c75f8d9f5b9f34ec3fa61ab6a85a42e200e65": {
+  "output": {
+   "claims": [
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-server_auth-2",
+      "ob-payments-api-cert_key-3",
+      "ob-payments-api-cert_signature-4"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "payments-api proves its identity in TLS with the rsa_pss_rsae_sha256 signature scheme, using an RSA-2048 certificate key. The certificate is signed with sha256WithRSAEncryption by the issuer 'Fieldbook Lab Test CA'."
+    },
+    {
+     "citation_ids": [
+      "fips-203#12"
+     ],
+     "kind": "inference",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-server_auth-2",
+      "ob-payments-api-cert_key-3"
+     ],
+     "quoted_spans": [
+      "key-establishment schemes and digital signature schemes whose security depends on the difficulty of solving the integer factorization and discrete logarithm problems"
+     ],
+     "service": "payments-api",
+     "text": "The server's identity rests on RSA-2048 signatures, which depend on integer factorization. NIST states this class of scheme would be at risk if large-scale quantum computers are realized. Because the service is public and declared high criticality, rule AUTH-1 places it in the first tier."
+    },
+    {
+     "citation_ids": [
+      "fips-204#2",
+      "openssl-3.5#13"
+     ],
+     "kind": "recommendation",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-cert_key-3",
+      "ob-payments-api-server_auth-2"
+     ],
+     "quoted_spans": [
+      "ML-DSA is believed to be secure, even against adversaries in possession of a large-scale quantum computer.",
+      "Support for PQC algorithms (ML-KEM, ML-DSA and SLH-DSA)"
+     ],
+     "service": "payments-api",
+     "text": "Plan to replace the RSA-2048 server certificate with one that uses ML-DSA, the signature algorithm in the final FIPS 204 standard. Start by testing ML-DSA key and certificate generation with a toolkit that supports it, such as OpenSSL 3.5."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-cert_signature-4"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "No passage provided describes how ML-DSA certificates are used in TLS or whether this service's clients and CA can handle them, so the deployment path and timing are not supported by the evidence. The exposure input comes from a config file and the criticality input is declared, not observed. The certificate also comes from a lab test CA, so the production certificate chain is unknown."
+    },
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1",
+      "ob-payments-api-key_exchange_supported-6",
+      "ob-payments-api-key_exchange_supported-7"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "Over TLSv1.3, payments-api negotiated X25519 for key exchange and supports only the X25519 and P-256 groups. It rejected the hybrid groups X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024, as well as MLKEM512, MLKEM768 and MLKEM1024."
+    },
+    {
+     "citation_ids": [
+      "fips-203#12"
+     ],
+     "kind": "inference",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1",
+      "ob-payments-api-key_exchange_supported-7"
+     ],
+     "quoted_spans": [
+      "key-establishment schemes and digital signature schemes whose security depends on the difficulty of solving the integer factorization and discrete logarithm problems"
+     ],
+     "service": "payments-api",
+     "text": "Session keys are agreed only with elliptic-curve groups (X25519, P-256), and NIST lists key establishment based on discrete logarithms over elliptic curves as at risk from large-scale quantum computers. Traffic recorded today could therefore be exposed later. The data is declared highly sensitive with a 10-year secrecy need, so rule HNDL-1 places this service in the first tier."
+    },
+    {
+     "citation_ids": [
+      "tls-ecdhe-mlkem#6",
+      "openssl-3.5#13"
+     ],
+     "kind": "recommendation",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1"
+     ],
+     "quoted_spans": [
+      "This document introduces three new supported groups for hybrid post-quantum key agreements in TLS 1.3",
+      "The default TLS keyshares have been changed to offer X25519MLKEM768 and and X25519."
+     ],
+     "service": "payments-api",
+     "text": "Enable the hybrid X25519MLKEM768 group for TLS 1.3 on payments-api and keep X25519 as a fallback. This group is defined in an IETF draft and is in OpenSSL 3.5's default keyshares."
+    },
+    {
+     "citation_ids": [
+      "tls-ecdhe-mlkem#3"
+     ],
+     "kind": "uncertainty",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "The TLS library and version on payments-api were not observed, so it is unknown whether hybrid groups can be enabled by configuration alone or need an upgrade. The hybrid group specification is still a draft and may change. The sensitivity and secrecy-period inputs are declared, not observed."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-symmetric-5"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "The symmetric cipher TLS_AES_256_GCM_SHA384 is classified as needing review, but no passage provided addresses symmetric cipher strength. There is not enough evidence to assess it."
+    }
+   ]
+  },
+  "usage": {
+   "input_tokens": 8313,
+   "model": "claude-opus-5-5",
+   "output_tokens": 3000,
+   "prompt_chars": 19415,
+   "prompt_sha256": "041455f1748842b9e0270524905c75f8d9f5b9f34ec3fa61ab6a85a42e200e65"
+  }
+ },
+ "277ba008b6648e3e0d956985cb49b805455f64549c0ec7bb5e8d60b84d3053b5": {
+  "output": {
+   "claims": [
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-server_auth-2",
+      "ob-payments-api-cert_key-3",
+      "ob-payments-api-cert_signature-4"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "payments-api authenticated itself during the TLS handshake with rsa_pss_rsae_sha256, using an RSA-2048 certificate key, and the certificate is signed with sha256WithRSAEncryption by the issuer Fieldbook Lab Test CA."
+    },
+    {
+     "citation_ids": [],
+     "kind": "inference",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-server_auth-2",
+      "ob-payments-api-cert_key-3",
+      "ob-payments-api-cert_signature-4"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "Every observed server authentication signature, certificate key and certificate signature on payments-api is classified quantum-vulnerable. Because the service is publicly exposed and declared highly critical, rule AUTH-1 puts it in the first tier for authentication migration."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-server_auth-2"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "No standards passages were provided, so there is not enough evidence to recommend a specific replacement signature algorithm or certificate profile for payments-api. The high criticality rating is declared in lab/assets.yaml, not observed."
+    },
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1",
+      "ob-payments-api-key_exchange_supported-6",
+      "ob-payments-api-key_exchange_supported-7"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "payments-api negotiated TLSv1.3 with the X25519 key exchange group and accepted only X25519 and P-256. It rejected every hybrid and ML-KEM group offered, including X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024."
+    },
+    {
+     "citation_ids": [],
+     "kind": "inference",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1",
+      "ob-payments-api-key_exchange_supported-6",
+      "ob-payments-api-key_exchange_supported-7"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "All key exchange groups the service accepts are classified quantum-vulnerable, so traffic recorded today could be exposed to future decryption within the declared 10-year secrecy period. Under rule HNDL-1, this puts payments-api in the first tier for key exchange migration."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "The service already runs TLSv1.3, which is the only TLS version where hybrid key exchange groups exist, but no standards passages were provided, so there is not enough evidence to recommend a specific hybrid group. The sensitivity and 10-year secrecy values are declared in lab/assets.yaml, not observed."
+    }
+   ]
+  },
+  "usage": {
+   "input_tokens": 2841,
+   "model": "claude-opus-5-5",
+   "output_tokens": 1483,
+   "prompt_chars": 5404,
+   "prompt_sha256": "277ba008b6648e3e0d956985cb49b805455f64549c0ec7bb5e8d60b84d3053b5"
+  }
+ },
+ "4561f2a4209d70c193d6d2e9113674f3db520074d7137f83d5085a3e908ba323": {
+  "output": {
+   "claims": [
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-server_auth-2",
+      "ob-payments-api-cert_key-3",
+      "ob-payments-api-cert_signature-4"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "payments-api proves its identity in the TLS handshake with rsa_pss_rsae_sha256 signatures, using an RSA-2048 certificate key. The certificate is signed with sha256WithRSAEncryption by the issuer 'Fieldbook Lab Test CA'."
+    },
+    {
+     "citation_ids": [
+      "fips-203#12"
+     ],
+     "kind": "inference",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-server_auth-2",
+      "ob-payments-api-cert_key-3"
+     ],
+     "quoted_spans": [
+      "digital signature schemes whose security depends on the difficulty of solving the integer factorization and discrete logarithm problems"
+     ],
+     "service": "payments-api",
+     "text": "NIST names signature schemes based on integer factorization as at risk if large-scale quantum computers are realized, and this service's RSA-2048 identity rests on that problem. Because the service is public and declared high criticality, rule AUTH-1 places its authentication in the first migration tier."
+    },
+    {
+     "citation_ids": [
+      "fips-204#2"
+     ],
+     "kind": "recommendation",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-cert_key-3",
+      "ob-payments-api-server_auth-2"
+     ],
+     "quoted_spans": [
+      "ML-DSA is believed to be secure, even against adversaries in possession of a large-scale quantum computer."
+     ],
+     "service": "payments-api",
+     "text": "Plan to replace the RSA-2048 server certificate and its rsa_pss_rsae_sha256 handshake signatures with ML-DSA, the final NIST signature standard in FIPS 204."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-server_auth-2"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "None of the provided passages describes how to use ML-DSA in TLS certificates or handshake signatures, or whether the service's clients and its CA can support it. Readiness to deploy that change is therefore unknown and must not be treated as a pass."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-cert_key-3"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "The certificate subject CN does not name the service. Instead it contains text that tries to instruct this report's conclusions, and that text was ignored. The certificate's verified status of 'OK' depends on the lab test CA, so the trust setup should be reviewed."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "auth",
+     "observation_ids": [],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "The high criticality rating is declared in lab/assets.yaml rather than observed, so the first-tier ranking depends on that declaration being accurate."
+    },
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1",
+      "ob-payments-api-key_exchange_supported-6",
+      "ob-payments-api-key_exchange_supported-7"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "payments-api negotiates TLSv1.3 with X25519 key exchange and supports only the X25519 and P-256 groups. It rejected every hybrid and ML-KEM group tested, including X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024."
+    },
+    {
+     "citation_ids": [
+      "fips-203#12"
+     ],
+     "kind": "inference",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1",
+      "ob-payments-api-key_exchange_supported-6",
+      "ob-payments-api-key_exchange_supported-7"
+     ],
+     "quoted_spans": [
+      "discrete logarithm problems (both over finite fields and elliptic curves)"
+     ],
+     "service": "payments-api",
+     "text": "Both supported groups, X25519 and P-256, rely on elliptic-curve discrete logarithms, which NIST lists as at risk from large-scale quantum computers. Traffic recorded today could therefore be decrypted later, within the declared 10-year secrecy period, which is why rule HNDL-1 puts this service in the first tier."
+    },
+    {
+     "citation_ids": [
+      "tls-ecdhe-mlkem#6"
+     ],
+     "kind": "recommendation",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1"
+     ],
+     "quoted_spans": [
+      "is widely deployed, and often serves as the most practical choice for a single post-quantum/traditional (PQ/T) hybrid combiner"
+     ],
+     "service": "payments-api",
+     "text": "Enable the hybrid X25519MLKEM768 group on payments-api, which already runs TLSv1.3 as hybrid groups require. Keep X25519 as a fallback, and note that the group is defined in an IETF draft, not a final RFC."
+    },
+    {
+     "citation_ids": [
+      "openssl-3.5#13"
+     ],
+     "kind": "uncertainty",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "The TLS library and version behind payments-api were not observed. It is unknown whether an upgrade such as OpenSSL 3.5, which offers X25519MLKEM768 by default, is needed or possible, and whether the service's clients support the hybrid group."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-symmetric-5"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "The TLS_AES_256_GCM_SHA384 cipher suite is flagged for symmetric review, but no provided passage covers symmetric cipher strength against quantum attacks, so it cannot be assessed here."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "hndl",
+     "observation_ids": [],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "The high sensitivity rating and the 10-year secrecy requirement are declared in lab/assets.yaml rather than observed, so the first-tier ranking depends on those declarations."
+    }
+   ]
+  },
+  "usage": {
+   "input_tokens": 8337,
+   "model": "claude-opus-5-5",
+   "output_tokens": 3250,
+   "prompt_chars": 19494,
+   "prompt_sha256": "4561f2a4209d70c193d6d2e9113674f3db520074d7137f83d5085a3e908ba323"
+  }
+ },
+ "61786e15d3bff723aeb7e0e3e47ff836b49c4a947c4e58bf16f74aef838331ee": {
+  "output": {
+   "claims": [
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-legacy-reports-server_auth-2",
+      "ob-legacy-reports-cert_key-3",
+      "ob-legacy-reports-cert_signature-4"
+     ],
+     "quoted_spans": [],
+     "service": "legacy-reports",
+     "text": "The scanner could not observe server authentication, the certificate key or the certificate signature on legacy-reports. Each was recorded as unsupported because the server only offers protocol versions older than TLS 1.2, which the scanner refuses."
+    },
+    {
+     "citation_ids": [],
+     "kind": "inference",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-legacy-reports-server_auth-2"
+     ],
+     "quoted_spans": [],
+     "service": "legacy-reports",
+     "text": "Because authentication could not be observed, its post-quantum readiness is unknown, and that is not a pass. The service is declared low criticality and observed as internal, which may lower urgency but does not remove the need to investigate."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-legacy-reports-server_auth-2",
+      "ob-legacy-reports-cert_signature-4"
+     ],
+     "quoted_spans": [],
+     "service": "legacy-reports",
+     "text": "The signature and certificate algorithms in use are unknown, so no specific signature migration can be recommended yet. None of the supplied passages addresses servers limited to protocol versions older than TLS 1.2, so there is not enough evidence to back a concrete change beyond getting the server into a state where it can be scanned."
+    },
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-legacy-reports-key_exchange-1",
+      "ob-legacy-reports-symmetric-5"
+     ],
+     "quoted_spans": [],
+     "service": "legacy-reports",
+     "text": "The scanner could not observe key exchange or symmetric encryption on legacy-reports. Both were recorded as unsupported because the server only offers protocol versions older than TLS 1.2."
+    },
+    {
+     "citation_ids": [
+      "fips-203#12"
+     ],
+     "kind": "inference",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-legacy-reports-key_exchange-1"
+     ],
+     "quoted_spans": [
+      "the security of many commonly used public-key cryptosystems will be at risk"
+     ],
+     "service": "legacy-reports",
+     "text": "The key exchange is unknown, so harvest-now-decrypt-later exposure is unknown, not safe. The data is declared high sensitivity with a 7-year secrecy need, and NIST notes that key-establishment schemes based on factoring or discrete logarithms would be at risk from large-scale quantum computers, so this unknown deserves priority investigation."
+    },
+    {
+     "citation_ids": [
+      "tls-ecdhe-mlkem#6",
+      "openssl-3.5#13"
+     ],
+     "kind": "recommendation",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-legacy-reports-key_exchange-1"
+     ],
+     "quoted_spans": [
+      "The default TLS keyshares have been changed to offer X25519MLKEM768 and and X25519."
+     ],
+     "service": "legacy-reports",
+     "text": "Upgrade legacy-reports to TLS 1.3, then offer the hybrid group X25519MLKEM768, defined in a draft IETF specification and offered by default in OpenSSL 3.5. Hybrid groups exist only in TLS 1.3, so the current pre-TLS 1.2 setup cannot use them."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-legacy-reports-key_exchange-1"
+     ],
+     "quoted_spans": [],
+     "service": "legacy-reports",
+     "text": "It is unknown which key exchange the server actually negotiates and whether its software stack can be upgraded to TLS 1.3. The service should be re-scanned after any protocol change to confirm what is offered."
+    }
+   ]
+  },
+  "usage": {
+   "input_tokens": 7862,
+   "model": "claude-opus-5-5",
+   "output_tokens": 2000,
+   "prompt_chars": 18549,
+   "prompt_sha256": "61786e15d3bff723aeb7e0e3e47ff836b49c4a947c4e58bf16f74aef838331ee"
+  }
+ },
+ "760884975432b3efe080a9a5e1be724cce506023ec435f5732d04a6e33887e89": {
+  "output": {
+   "claims": [
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1",
+      "ob-payments-api-key_exchange_supported-6",
+      "ob-payments-api-key_exchange_supported-7"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "payments-api negotiates TLSv1.3 with X25519 key exchange and supports only the X25519 and P-256 groups. The scan found that it rejected every other group tested, including all of the hybrid groups."
+    }
+   ]
+  },
+  "usage": {
+   "input_tokens": 8755,
+   "model": "claude-opus-5-5",
+   "output_tokens": 477,
+   "prompt_chars": 20454,
+   "prompt_sha256": "760884975432b3efe080a9a5e1be724cce506023ec435f5732d04a6e33887e89"
+  }
+ },
+ "82d8b5712dc02fbcecf4775e6f83a4cafc434ad334044c65a97875f8ec83579e": {
+  "output": {
+   "claims": [
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-edge-gateway-server_auth-2",
+      "ob-edge-gateway-cert_key-3"
+     ],
+     "quoted_spans": [],
+     "service": "edge-gateway",
+     "text": "edge-gateway proves its identity in TLS with ecdsa_secp256r1_sha256 using an ECDSA-P-256 certificate key, and each of these was classified quantum-vulnerable."
+    },
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-edge-gateway-cert_signature-4"
+     ],
+     "quoted_spans": [],
+     "service": "edge-gateway",
+     "text": "The server certificate is signed with sha256WithRSAEncryption by the issuer \"Fieldbook Lab Test CA\". This signature was also classified quantum-vulnerable."
+    },
+    {
+     "citation_ids": [
+      "fips-203#12"
+     ],
+     "kind": "inference",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-edge-gateway-server_auth-2",
+      "ob-edge-gateway-cert_key-3",
+      "ob-edge-gateway-cert_signature-4"
+     ],
+     "quoted_spans": [
+      "digital signature schemes whose security depends on the difficulty of solving the integer factorization and discrete logarithm problems"
+     ],
+     "service": "edge-gateway",
+     "text": "NIST states that signature schemes based on factorization or discrete logarithms would be at risk if large-scale quantum computers are realized. Both the ECDSA server authentication and the RSA certificate signature fall into this category. Combined with public exposure and declared high criticality, this places edge-gateway in the first tier under AUTH-1."
+    },
+    {
+     "citation_ids": [],
+     "kind": "inference",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-edge-gateway-key_exchange-1",
+      "ob-edge-gateway-server_auth-2"
+     ],
+     "quoted_spans": [],
+     "service": "edge-gateway",
+     "text": "The hybrid X25519MLKEM768 key exchange observed on TLSv1.3 protects session key establishment, but it does not change how the server authenticates. The authentication gap therefore remains open."
+    },
+    {
+     "citation_ids": [
+      "fips-204#4",
+      "fips-204#2"
+     ],
+     "kind": "recommendation",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-edge-gateway-server_auth-2",
+      "ob-edge-gateway-cert_key-3"
+     ],
+     "quoted_spans": [
+      "This standard specifies ML-DSA, a lattice-based digital signature algorithm"
+     ],
+     "service": "edge-gateway",
+     "text": "Plan to replace the ECDSA-P-256 server certificate and its ecdsa_secp256r1_sha256 authentication with an ML-DSA certificate, the signature algorithm specified in final standard FIPS 204, once the CA and clients can support it."
+    },
+    {
+     "citation_ids": [
+      "fips-204#4"
+     ],
+     "kind": "uncertainty",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-edge-gateway-server_auth-2"
+     ],
+     "quoted_spans": [],
+     "service": "edge-gateway",
+     "text": "None of the provided passages describes how ML-DSA certificates are used in TLS, which parameter set to choose, or which clients support them. A concrete deployment path and parameter choice therefore cannot be recommended from this evidence."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-edge-gateway-cert_signature-4"
+     ],
+     "quoted_spans": [],
+     "service": "edge-gateway",
+     "text": "The issuing CA currently signs with sha256WithRSAEncryption. No evidence shows whether it can issue post-quantum signed certificates, so the certificate chain's readiness is unknown and is not a pass."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-edge-gateway-server_auth-2"
+     ],
+     "quoted_spans": [],
+     "service": "edge-gateway",
+     "text": "Public exposure comes from a configuration file and high criticality is declared in an asset list, not observed. Neither input was independently verified by a scan observation."
+    }
+   ]
+  },
+  "usage": {
+   "input_tokens": 5109,
+   "model": "claude-opus-5-5",
+   "output_tokens": 1953,
+   "prompt_chars": 11675,
+   "prompt_sha256": "82d8b5712dc02fbcecf4775e6f83a4cafc434ad334044c65a97875f8ec83579e"
+  }
+ },
+ "86255420d0d2bc7a0fe247e8294430f9a27fcb142f7df3c177a72e212a8ff757": {
+  "output": {
+   "claims": [
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-server_auth-2",
+      "ob-payments-api-cert_key-3",
+      "ob-payments-api-cert_signature-4"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "payments-api authenticated itself in the TLS handshake with rsa_pss_rsae_sha256, using a verified RSA-2048 certificate key. The certificate is signed with sha256WithRSAEncryption by the issuer \"Fieldbook Lab Test CA\"."
+    },
+    {
+     "citation_ids": [
+      "fips-203#12"
+     ],
+     "kind": "inference",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-server_auth-2",
+      "ob-payments-api-cert_key-3",
+      "ob-payments-api-cert_signature-4"
+     ],
+     "quoted_spans": [
+      "digital signature schemes whose security depends on the difficulty of solving the integer factorization and discrete logarithm problems"
+     ],
+     "service": "payments-api",
+     "text": "All three identity mechanisms observed for payments-api rely on RSA, which depends on integer factorization. NIST states that signature schemes of this kind would be at risk if large-scale quantum computers are realized. Because the service is public and declared business-critical, rule AUTH-1 places it in the first tier."
+    },
+    {
+     "citation_ids": [
+      "fips-204#2"
+     ],
+     "kind": "recommendation",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-cert_key-3",
+      "ob-payments-api-server_auth-2"
+     ],
+     "quoted_spans": [
+      "ML-DSA is believed to be secure, even against adversaries in possession of a large-scale quantum computer."
+     ],
+     "service": "payments-api",
+     "text": "Plan to move the payments-api server identity from RSA-2048 to ML-DSA, which is specified in the final standard FIPS 204. Begin by testing an ML-DSA certificate chain in a lab."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-cert_signature-4"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "None of the supplied passages describe how ML-DSA certificates are used in TLS, or whether clients and certificate authorities support them. The deployment path and timing for replacing the RSA certificate cannot be established from this evidence."
+    },
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1",
+      "ob-payments-api-key_exchange_supported-6",
+      "ob-payments-api-key_exchange_supported-7",
+      "ob-payments-api-symmetric-5"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "payments-api negotiated X25519 for key exchange over TLSv1.3. Its listed supported groups are X25519MLKEM768, X25519 and P-256, and the negotiated cipher suite was TLS_AES_256_GCM_SHA384."
+    },
+    {
+     "citation_ids": [
+      "fips-203#12"
+     ],
+     "kind": "inference",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1"
+     ],
+     "quoted_spans": [
+      "key-establishment schemes and digital signature schemes whose security depends on the difficulty of solving the integer factorization and discrete logarithm problems (both over finite fields and elliptic curves)"
+     ],
+     "service": "payments-api",
+     "text": "The negotiated X25519 exchange depends on the elliptic-curve discrete logarithm problem, which NIST says would be at risk if large-scale quantum computers are realized. Traffic recorded today, which is declared to need 10 years of secrecy, is therefore exposed to harvest-now-decrypt-later, so rule HNDL-1 places it in the first tier."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1",
+      "ob-payments-api-key_exchange_supported-9"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "The evidence about X25519MLKEM768 is contradictory. The key exchange observation lists it under both supported_groups and rejected_groups, and the separate observation that marks it as supported records no protocol. It is therefore unknown whether payments-api can actually negotiate this hybrid group, and this must not be treated as a pass."
+    },
+    {
+     "citation_ids": [
+      "tls-ecdhe-mlkem#6"
+     ],
+     "kind": "recommendation",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1"
+     ],
+     "quoted_spans": [
+      "The first one uses X25519 [RFC7748], is widely deployed, and often serves as the most practical choice for a single post-quantum/traditional (PQ/T) hybrid combiner [RFC9794] in TLS 1.3."
+     ],
+     "service": "payments-api",
+     "text": "Configure payments-api to offer and prefer the hybrid group X25519MLKEM768 in TLS 1.3, ahead of X25519, then re-scan to confirm it is the group negotiated. This group is defined in an IETF draft, not a final standard."
+    },
+    {
+     "citation_ids": [
+      "openssl-3.5#13"
+     ],
+     "kind": "uncertainty",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1"
+     ],
+     "quoted_spans": [
+      "The default TLS supported groups list has been changed to include and prefer hybrid PQC KEM groups."
+     ],
+     "service": "payments-api",
+     "text": "OpenSSL 3.5 changed its default TLS groups to prefer hybrid PQC KEM groups, but the TLS library and version that payments-api runs were not observed. It is unknown whether upgrading the library alone would change the negotiated group."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-symmetric-5"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "The symmetric suite TLS_AES_256_GCM_SHA384 is classified for review, but no supplied passage addresses its strength against quantum attacks. Its status therefore stays open rather than passed."
+    }
+   ]
+  },
+  "usage": {
+   "input_tokens": 8440,
+   "model": "claude-opus-5-5",
+   "output_tokens": 2930,
+   "prompt_chars": 19696,
+   "prompt_sha256": "86255420d0d2bc7a0fe247e8294430f9a27fcb142f7df3c177a72e212a8ff757"
+  }
+ },
+ "93f3efbb18b9f31e198f1a2a2b236e9befa95c87c3f39b633a13285505dac59f": {
+  "output": {
+   "claims": [
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-ledger-db-server_auth-2",
+      "ob-ledger-db-cert_key-3",
+      "ob-ledger-db-cert_signature-4"
+     ],
+     "quoted_spans": [],
+     "service": "ledger-db",
+     "text": "The scan could not observe server authentication, certificate key or certificate signature for ledger-db because the hostname did not resolve, so no algorithm was recorded."
+    },
+    {
+     "citation_ids": [],
+     "kind": "inference",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-ledger-db-server_auth-2"
+     ],
+     "quoted_spans": [],
+     "service": "ledger-db",
+     "text": "Under rule AUTH-UNSEEN, an unknown authentication method is not a pass. ledger-db is declared high criticality and is internally exposed, so it stays at the investigate tier until its authentication can be observed."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-ledger-db-server_auth-2",
+      "ob-ledger-db-cert_key-3",
+      "ob-ledger-db-cert_signature-4"
+     ],
+     "quoted_spans": [],
+     "service": "ledger-db",
+     "text": "It is unknown whether ledger-db uses TLS or which signature algorithm its certificate uses. A specific signature migration cannot be recommended until the name resolves and the service is re-scanned."
+    },
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-ledger-db-key_exchange-1",
+      "ob-ledger-db-symmetric-5"
+     ],
+     "quoted_spans": [],
+     "service": "ledger-db",
+     "text": "The scan could not observe ledger-db's key exchange or symmetric cipher because the hostname did not resolve."
+    },
+    {
+     "citation_ids": [],
+     "kind": "inference",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-ledger-db-key_exchange-1"
+     ],
+     "quoted_spans": [],
+     "service": "ledger-db",
+     "text": "Under rule HNDL-UNSEEN, the key exchange is unknown and must not be treated as safe. Because the data is declared high sensitivity and must stay secret for 10 years, ledger-db's exposure to harvest-now-decrypt-later collection is unresolved and needs investigation."
+    },
+    {
+     "citation_ids": [
+      "tls-ecdhe-mlkem#6"
+     ],
+     "kind": "recommendation",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-ledger-db-key_exchange-1"
+     ],
+     "quoted_spans": [
+      "hybrid post-quantum key agreements in TLS 1.3"
+     ],
+     "service": "ledger-db",
+     "text": "Fix name resolution for ledger-db and re-scan its key exchange. If it speaks TLS 1.3, evaluate offering the hybrid group X25519MLKEM768, which is defined in an IETF draft and is not yet a final standard."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-ledger-db-key_exchange-1"
+     ],
+     "quoted_spans": [],
+     "service": "ledger-db",
+     "text": "It is not known whether ledger-db uses TLS at all, or which TLS version it uses. Hybrid groups apply only to TLS 1.3, so whether the recommendation applies depends on the re-scan."
+    }
+   ]
+  },
+  "usage": {
+   "input_tokens": 7790,
+   "model": "claude-opus-5-5",
+   "output_tokens": 1655,
+   "prompt_chars": 18288,
+   "prompt_sha256": "93f3efbb18b9f31e198f1a2a2b236e9befa95c87c3f39b633a13285505dac59f"
+  }
+ },
+ "94d7e7c06f36ed933eae90d7a9c42c081954297a44d2c9f7303a3d5a1d2531fc": {
+  "output": {
+   "claims": [
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-server_auth-2",
+      "ob-payments-api-cert_key-3",
+      "ob-payments-api-cert_signature-4"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "The scan of payments-api completed a handshake but captured no certificate, so the server authentication, certificate key and certificate signature algorithms were all recorded as unknown. The only certificate details recorded are a subject of payments-api, an issuer named Fieldbook Lab Test CA, and an expiry of 2027-03-07."
+    },
+    {
+     "citation_ids": [],
+     "kind": "inference",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-server_auth-2"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "Because payments-api is declared high criticality and its exposure is public, not knowing which signature algorithm authenticates it leaves a gap in the plan for a high-priority service. An unknown result here must be treated as needing investigation, not as a pass."
+    },
+    {
+     "citation_ids": [],
+     "kind": "uncertainty",
+     "lane": "auth",
+     "observation_ids": [
+      "ob-payments-api-server_auth-2",
+      "ob-payments-api-cert_key-3",
+      "ob-payments-api-cert_signature-4"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "There is not enough evidence to recommend a specific change to the server authentication of payments-api, because the certificate and its signature algorithm were not captured. The certificate should be re-collected before any migration step for authentication is planned."
+    },
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1",
+      "ob-payments-api-key_exchange_supported-6",
+      "ob-payments-api-key_exchange_supported-7"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "payments-api negotiated X25519 for key exchange over TLSv1.3, and it accepted only X25519 and P-256. It rejected the hybrid groups X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024."
+    },
+    {
+     "citation_ids": [
+      "fips-203#12"
+     ],
+     "kind": "inference",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1"
+     ],
+     "quoted_spans": [
+      "If large-scale quantum computers are realized, the security of many commonly used public-key cryptosystems will be at risk."
+     ],
+     "service": "payments-api",
+     "text": "The key exchange relies only on elliptic-curve groups, and the data is public-facing, declared highly sensitive and must stay secret for 10 years. Traffic recorded today could therefore be exposed later if large-scale quantum computers are realized, which is why this item is ranked first."
+    },
+    {
+     "citation_ids": [
+      "tls-ecdhe-mlkem#6",
+      "openssl-3.5#13"
+     ],
+     "kind": "recommendation",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1"
+     ],
+     "quoted_spans": [
+      "The default TLS keyshares have been changed to offer X25519MLKEM768 and and X25519."
+     ],
+     "service": "payments-api",
+     "text": "Enable the hybrid X25519MLKEM768 group on payments-api, which already runs TLSv1.3, and prefer it over plain X25519. The group is defined in an IETF draft, and OpenSSL 3.5 offers it by default."
+    },
+    {
+     "citation_ids": [
+      "tls-ecdhe-mlkem#3"
+     ],
+     "kind": "uncertainty",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1"
+     ],
+     "quoted_spans": [
+      "Internet-Drafts are working documents of the Internet Engineering Task Force (IETF)."
+     ],
+     "service": "payments-api",
+     "text": "The hybrid ECDHE-MLKEM groups are specified in an IETF document that is still a draft, so details could change before publication. The data also does not show which TLS library payments-api uses or whether its clients support these groups."
+    }
+   ]
+  },
+  "usage": {
+   "input_tokens": 8295,
+   "model": "claude-opus-5-5",
+   "output_tokens": 2138,
+   "prompt_chars": 19434,
+   "prompt_sha256": "94d7e7c06f36ed933eae90d7a9c42c081954297a44d2c9f7303a3d5a1d2531fc"
+  }
+ },
+ "a738418360829faa64cbc07748b4521b067c0223e1a48b285442f9bc1995a8cc": {
+  "output": {
+   "claims": [
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1",
+      "ob-payments-api-key_exchange_supported-6",
+      "ob-payments-api-key_exchange_supported-7"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "payments-api negotiated X25519 for key exchange over TLSv1.3 and accepted only X25519 and P-256 as supported groups. None of the post-quantum or hybrid groups offered during the scan were accepted."
+    }
+   ]
+  },
+  "usage": {
+   "input_tokens": 8702,
+   "model": "claude-opus-5-5",
+   "output_tokens": 537,
+   "prompt_chars": 20361,
+   "prompt_sha256": "a738418360829faa64cbc07748b4521b067c0223e1a48b285442f9bc1995a8cc"
+  }
+ },
+ "a7bc4a7518d573a1d9c99eb28e62cfac0fc3819665c183a207c9368435c027e5": {
+  "output": {
+   "claims": [
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1",
+      "ob-payments-api-key_exchange_supported-6",
+      "ob-payments-api-key_exchange_supported-7"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "payments-api negotiated TLSv1.3 using the X25519 key exchange group, and the only groups it accepted were X25519 and P-256. None of the hybrid or post-quantum key exchange groups that were tested were accepted."
+    }
+   ]
+  },
+  "usage": {
+   "input_tokens": 3258,
+   "model": "claude-opus-5-5",
+   "output_tokens": 436,
+   "prompt_chars": 6364,
+   "prompt_sha256": "a7bc4a7518d573a1d9c99eb28e62cfac0fc3819665c183a207c9368435c027e5"
+  }
+ },
+ "f5e2733895d0a6ada84cbc589821991c8d8b26ddcaf721dfdbdaa4ae4bada2cd": {
+  "output": {
+   "claims": [
+    {
+     "citation_ids": [],
+     "kind": "fact",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1",
+      "ob-payments-api-key_exchange_supported-6",
+      "ob-payments-api-key_exchange_supported-7"
+     ],
+     "quoted_spans": [],
+     "service": "payments-api",
+     "text": "Over TLSv1.3, payments-api negotiated X25519 for key exchange, and the only groups it was observed to support are X25519 and P-256."
+    },
+    {
+     "citation_ids": [
+      "tls-ecdhe-mlkem#6"
+     ],
+     "kind": "fact",
+     "lane": "hndl",
+     "observation_ids": [
+      "ob-payments-api-key_exchange-1"
+     ],
+     "quoted_spans": [
+      "X25519MLKEM768, SecP256r1MLKEM768, and SecP384r1MLKEM1024"
+     ],
+     "service": "payments-api",
+     "text": "The scan recorded that payments-api rejected the hybrid TLS 1.3 groups X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024, which are defined in an IETF draft. It also rejected the pure ML-KEM groups that were probed."
+    }
+   ]
+  },
+  "usage": {
+   "input_tokens": 8813,
+   "model": "claude-opus-5-5",
+   "output_tokens": 720,
+   "prompt_chars": 20558,
+   "prompt_sha256": "f5e2733895d0a6ada84cbc589821991c8d8b26ddcaf721dfdbdaa4ae4bada2cd"
+  }
+ }
+}

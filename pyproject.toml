@@ -4,8 +4,10 @@ version = "0.1.0"
 description = "Evidence-first cryptographic discovery and post-quantum migration readiness"
 requires-python = ">=3.12"
 dependencies = [
+    "anthropic>=1",
     "cryptography>=46",
     "fastapi>=0.165.2",
+    "langgraph>=1",
     "psycopg[binary]>=3.3.9",
     "pypdf>=7.3.0",
     "pyyaml>=6",

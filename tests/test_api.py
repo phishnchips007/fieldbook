@@ -58,11 +58,8 @@ def test_index_is_never_cached():
     assert client.get("/").headers["cache-control"] == "no-cache"
 
 
-def test_plan_ranks_and_validates_a_stored_scan(monkeypatch):
-    import json
-    from pathlib import Path
-
-    scan = json.loads(Path("tests/fixtures/scan.json").read_text())
+def test_plan_ranks_and_validates_a_stored_scan(monkeypatch, scan):
+    monkeypatch.setattr(api.db, "latest_analysis", lambda sid: None)
     monkeypatch.setattr(api.db, "get_scan", lambda sid: scan if sid == scan["scan_id"] else None)
     monkeypatch.setattr(api.store, "search", lambda q, k=5: [])  # no standards loaded
     monkeypatch.setattr(api.store, "get", lambda ids: {})
@@ -71,3 +68,15 @@ def test_plan_ranks_and_validates_a_stored_scan(monkeypatch):
     assert first == ["payments-api"]
     assert body["claims"] and all(c["status"] == "accepted" for c in body["claims"])
     assert client.get("/api/scans/nope/plan").status_code == 404
+
+
+def test_the_analyst_says_what_to_fix_when_no_model_key_is_set(monkeypatch, scan):
+    monkeypatch.setattr(api.db, "get_scan", lambda sid: scan)
+    monkeypatch.setattr(api.store, "search", lambda q, k=5: [])
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    monkeypatch.setenv(
+        "ANTHROPIC_CONFIG_DIR", "/nonexistent"
+    )  # ignore any `ant auth login` profile
+    r = client.post(f"/api/scans/{scan['scan_id']}/analysis", headers={"x-fieldbook-client": "web"})
+    assert r.status_code == 503 and "ANTHROPIC_API_KEY" in r.json()["detail"]

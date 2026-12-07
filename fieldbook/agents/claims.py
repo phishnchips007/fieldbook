@@ -6,6 +6,8 @@ standards passages it rests on. The validator never writes prose; it only checks
   - every algorithm, group or key size named in the text appears in something the claim cites
   - every quoted span appears word for word in a cited passage
   - facts cite an observation; recommendations cite an observation and a standards passage
+  - no recommendation for a service whose function could not be observed: the honest answer there
+    is what is unknown and how to find out, which is an uncertainty
   - no forbidden wording: "quantum-safe", "compliant", "fully protected", "RSA is broken",
     or a probability of compromise
 """
@@ -56,11 +58,21 @@ def _names_in(text: str, names: set[str]) -> set[str]:
     }
 
 
+def _without(params: dict | None, key: str) -> dict:
+    return {k: v for k, v in (params or {}).items() if k != key}
+
+
 def _norm(s: str) -> str:
     return " ".join(s.split()).lower()
 
 
-def validate(claim: Claim, observations: dict[str, dict], chunks: dict[str, dict]) -> list[str]:
+Unobserved = frozenset[tuple[str, str]]  # (lane, service) pairs ranked "investigate"
+
+
+def validate(
+    claim: Claim, observations: dict[str, dict], chunks: dict[str, dict],
+    unobserved: Unobserved = frozenset(),
+) -> list[str]:  # fmt: skip
     """Return the problems with a claim. An empty list means it is accepted."""
     problems = []
     if claim.kind not in KINDS:
@@ -75,8 +87,9 @@ def validate(claim: Claim, observations: dict[str, dict], chunks: dict[str, dict
     cited = [chunks[i] for i in claim.citation_ids if i in chunks]
 
     names = KNOWN_NAMES | {o["algorithm"] for o in observations.values() if o.get("algorithm")}
+    # A group the server refused is not evidence for it, so rejected_groups never supports a name.
     support = " ".join(
-        [f"{o.get('algorithm') or ''} {o.get('params') or ''}" for o in obs]
+        [f"{o.get('algorithm') or ''} {_without(o.get('params'), 'rejected_groups')}" for o in obs]
         + [c["text"] for c in cited]
     )
     for n in sorted(_names_in(claim.text, names)):
@@ -92,15 +105,19 @@ def validate(claim: Claim, observations: dict[str, dict], chunks: dict[str, dict
         problems.append("a fact must cite at least one observation")
     if claim.kind == "recommendation" and not (claim.observation_ids and claim.citation_ids):
         problems.append("a recommendation must cite an observation and a standards passage")
+    if claim.kind == "recommendation" and (claim.lane, claim.service) in unobserved:
+        problems.append(f"recommends a change for {claim.service}, whose {claim.lane} could not be "
+                        "observed; say what is unknown and how to find out (an uncertainty)")  # fmt: skip
     problems += [f"forbidden wording: {why}" for rx, why in FORBIDDEN if rx.search(claim.text)]
     return problems
 
 
 def review(
-    claims: list[Claim], observations: dict[str, dict], chunks: dict[str, dict]
-) -> list[dict]:
+    claims: list[Claim], observations: dict[str, dict], chunks: dict[str, dict],
+    unobserved: Unobserved = frozenset(),
+) -> list[dict]:  # fmt: skip
     """Validate every claim; the result is what the UI and the eval read."""
-    checked = [(c, validate(c, observations, chunks)) for c in claims]
+    checked = [(c, validate(c, observations, chunks, unobserved)) for c in claims]
     return [
         {**asdict(c), "status": "rejected" if p else "accepted", "problems": p} for c, p in checked
     ]

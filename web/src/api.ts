@@ -73,7 +73,18 @@ export type Claim = {
   problems: string[]
 }
 export type Passage = { id: string; doc_id: string; title: string; publisher: string; status: 'final' | 'draft'; url: string; section: string; text: string }
-export type Plan = { scan_id: string; source: 'baseline' | 'analyst'; items: PlanItem[]; claims: Claim[]; passages: Record<string, Passage> }
+export type PlanSource = 'baseline' | 'analyst'
+export type Plan = {
+  scan_id: string
+  source: PlanSource
+  has_analysis: boolean
+  items: PlanItem[]
+  claims: Claim[]
+  passages: Record<string, Passage>
+  usage?: { model: string; input_tokens: number; output_tokens: number }[]
+  first_pass?: { claims: number; rejected: number }
+  repaired?: number
+}
 
 export type ScanEvent = { seq: number; ts: string; kind: string; target: string | null; data: Record<string, unknown> }
 
@@ -87,7 +98,13 @@ async function get<T>(path: string): Promise<T | null> {
 export const api = {
   latest: () => get<Scan>('/api/scans/latest'),
   scans: () => get<ScanSummary[]>('/api/scans').then((s) => s ?? []),
-  plan: (scanId: string) => get<Plan>(`/api/scans/${scanId}/plan`),
+  plan: (scanId: string, source: PlanSource) => get<Plan>(`/api/scans/${scanId}/plan?source=${source}`),
+  async analyse(scanId: string): Promise<Plan> {
+    const r = await fetch(`/api/scans/${scanId}/analysis`, { method: 'POST', headers: { 'X-Fieldbook-Client': 'web' } })
+    const body = await r.json()
+    if (!r.ok) throw new Error(body.detail ?? `the analyst failed (${r.status})`)
+    return body
+  },
   rules: () => get<Rule[]>('/api/rules').then((r) => r ?? []),
   evidence: (scanId: string, id: string) => get<Evidence>(`/api/scans/${scanId}/evidence/${encodeURIComponent(id)}`),
   async startScan(): Promise<string> {

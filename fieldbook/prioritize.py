@@ -121,3 +121,8 @@ def _rank(service: str, lane: str, inputs: list[Input], obs_ids: list[str]) -> I
         if test(v):
             return Item(service, lane, tier, rule, reason, inputs, obs_ids)
     raise AssertionError("the last rule in each lane always matches")
+
+
+def unobserved(items: list[Item]) -> frozenset[tuple[str, str]]:
+    """The (lane, service) pairs that could not be observed: nothing may be recommended for them."""
+    return frozenset((i.lane, i.service) for i in items if i.tier == "investigate")

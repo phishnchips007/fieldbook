@@ -1,6 +1,6 @@
 import { ChevronDown, ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { api, type Claim, type Observation, type Passage, type Plan, type PlanItem, type Scan } from './api'
+import { api, type Claim, type Observation, type Passage, type Plan, type PlanItem, type PlanSource, type Scan } from './api'
 import { Explain } from './ui'
 
 const LANES = {
@@ -26,34 +26,100 @@ const TIER: Record<PlanItem['tier'], { label: string; tone: string }> = {
   'needs-input': { label: 'Needs input', tone: 'text-review' },
 }
 const KIND: Record<Claim['kind'], string> = { fact: 'Fact', inference: 'Inference', recommendation: 'Recommendation', uncertainty: 'Uncertain' }
-// A plan is fixed for a given scan, so it is fetched once per scan, not on every visit to the tab.
-const plans = new Map<string, Plan>()
+// A plan is fixed for a given scan and source, so each is fetched once, not on every visit to the tab.
+// null means the server has none (no analyst report yet).
+const plans = new Map<string, Plan | null>()
 
 export function Migration({ scan, onOpen }: { scan: Scan | null; onOpen: (o: Observation) => void }) {
-  const id = scan?.id
-  const [plan, setPlan] = useState<Plan | null>(() => (id && plans.get(id)) || null)
-  const [error, setError] = useState(false)
+  const [source, setSource] = useState<PlanSource>('baseline')
+  const key = scan ? `${scan.id}/${source}` : ''
+  const [, rerender] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+  const [asking, setAsking] = useState(false)
+  const plan = plans.get(key)
   useEffect(() => {
-    if (!id || plans.has(id)) return
-    setError(false)
-    api.plan(id).then((p) => {
-      if (p) plans.set(id, p)
-      setPlan(p)
-    }, () => setError(true))
-  }, [id])
+    if (!scan || plans.has(key)) return
+    setError(null)
+    api.plan(scan.id, source).then((p) => {
+      plans.set(key, p)
+      rerender((n) => n + 1)
+    }, () => setError("The plan couldn't be built for this survey."))
+  }, [scan, source, key])
+
+  const ask = async () => {
+    if (!scan) return
+    setAsking(true)
+    setError(null)
+    try {
+      plans.set(key, await api.analyse(scan.id))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The analyst failed.')
+    }
+    setAsking(false)
+  }
 
   if (!scan) return <p className="surface px-6 py-16 text-center">Run a survey first. The plan is built from its results.</p>
-  if (error) return <p role="alert" className="surface px-6 py-16 text-center">The plan couldn't be built for this survey.</p>
-  if (!plan) return <p className="surface px-6 py-16 text-center">Building the plan…</p>
-
-  const byId = new Map(scan.observations.map((o) => [o.id, o]))
-  const rejected = plan.claims.filter((c) => c.status === 'rejected').length
   return (
     <div className="space-y-6">
-      <p className="text-[13px] text-fg-3">
-        Written by the <span className="text-fg">deterministic baseline</span> from rules and templates, no AI. Every sentence
-        was checked against the evidence: {plan.claims.length - rejected} accepted, {rejected} rejected.
-      </p>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div role="tablist" aria-label="Report source" className="inline-flex rounded-[10px] border border-line bg-raised p-0.5">
+          {(['baseline', 'analyst'] as const).map((s) => (
+            <button
+              key={s}
+              role="tab"
+              aria-selected={source === s}
+              onClick={() => setSource(s)}
+              className="rounded-lg px-3 py-1.5 text-[13px] text-fg-3 hover:text-fg aria-selected:bg-card aria-selected:text-fg aria-selected:shadow-sm"
+            >
+              {s === 'baseline' ? 'Baseline' : 'AI analyst'}
+            </button>
+          ))}
+        </div>
+        {plan && <Byline plan={plan} />}
+      </div>
+      {error && <p role="alert" className="rounded-xl border border-exposure/30 bg-exposure/5 px-4 py-3 text-fg">{error}</p>}
+      {plan === undefined && !error && <p className="surface px-6 py-16 text-center">Building the plan…</p>}
+      {plan === null && (
+        <section className="surface grid place-items-center px-6 py-16 text-center">
+          <div className="max-w-md">
+            <h2 className="font-serif text-2xl font-normal">No analyst report for this survey yet</h2>
+            <p className="mt-2">
+              The analyst writes the same report with a language model, using your own Anthropic API key. Every sentence goes
+              through the same checks as the baseline, and anything that fails is shown as rejected.
+            </p>
+            <button onClick={ask} disabled={asking} className="mt-6 rounded-[10px] bg-ink px-5 py-2 text-sm font-medium text-card disabled:opacity-60">
+              {asking ? 'The analyst is writing…' : 'Ask the analyst (paid call)'}
+            </button>
+          </div>
+        </section>
+      )}
+      {plan && <Lanes plan={plan} scan={scan} onOpen={onOpen} />}
+    </div>
+  )
+}
+
+function Byline({ plan }: { plan: Plan }) {
+  const rejected = plan.claims.filter((c) => c.status === 'rejected').length
+  const tokens = plan.usage?.reduce((n, u) => n + u.input_tokens + u.output_tokens, 0)
+  return (
+    <p className="text-[13px] text-fg-3">
+      {plan.source === 'baseline' ? (
+        <>Written by the <span className="text-fg">deterministic baseline</span> from rules and templates, no AI.</>
+      ) : (
+        <>
+          Written by the <span className="text-fg">AI analyst</span> ({plan.usage?.[0]?.model}, {tokens?.toLocaleString()} tokens
+          {plan.repaired ? `, ${plan.repaired} repaired once` : ''}).
+        </>
+      )}{' '}
+      Every sentence was checked against the evidence: {plan.claims.length - rejected} accepted, {rejected} rejected.
+    </p>
+  )
+}
+
+function Lanes({ plan, scan, onOpen }: { plan: Plan; scan: Scan; onOpen: (o: Observation) => void }) {
+  const byId = new Map(scan.observations.map((o) => [o.id, o]))
+  return (
+    <>
       <div className="grid gap-6 xl:grid-cols-2">
         {(['hndl', 'auth'] as const).map((lane) => (
           <section key={lane} className="surface overflow-hidden">
@@ -74,7 +140,7 @@ export function Migration({ scan, onOpen }: { scan: Scan | null; onOpen: (o: Obs
           </section>
         ))}
       </div>
-    </div>
+    </>
   )
 }
 
