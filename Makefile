@@ -2,7 +2,7 @@
 DC = docker compose
 
 pki:        ## generate test-only lab certificates (git-ignored)
-	docker run --rm -v "$(CURDIR)/lab/pki:/pki" alpine:3.22 sh -c 'apk add -q openssl && sh /pki/make-pki.sh'
+	docker run --rm -v "$(CURDIR)/lab/pki:/pki" alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f sh -c 'apk add -q openssl && sh /pki/make-pki.sh'
 pki-clean:
 	rm -rf lab/pki/out
 web:       ## build the UI that the API serves at http://localhost:8000

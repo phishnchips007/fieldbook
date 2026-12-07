@@ -196,7 +196,7 @@ def analysis(scan_id: str):
     the background; follow /api/analyses/{run_id}/events to watch each step."""
     s, items = _plan_inputs(scan_id)
     try:
-        reasoner = Claude()
+        reasoner = Claude(timeout=300)  # the slowest recorded call took about 95 s
     except ReasonerError as e:
         raise HTTPException(503, f"the analyst could not run: {e}") from e
     if not _analysis_lock.acquire(blocking=False):  # one paid run at a time

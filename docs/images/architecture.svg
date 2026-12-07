@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 610" width="960" height="610" font-family="Helvetica, Arial, sans-serif">
+  <title>Fieldbook architecture</title>
+  <desc>Scanners make real TLS and SSH handshakes against an allowlisted demonstration lab; findings are classified per function, ranked into two lanes, optionally explained by a validated AI analyst, stored in Postgres with hashed evidence, shown in a React app, verified by a one-line lab change, exported as Markdown, JSON, a CycloneDX CBOM and an evidence bundle, and replayed on GitHub Pages.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1F1B16"/>
+    </marker>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="6" stroke="#BE123C" stroke-width="1.4" opacity=".55"/>
+    </pattern>
+    <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">
+      <circle cx="2.5" cy="2.5" r="1" fill="#0F766E" opacity=".6"/>
+    </pattern>
+    <style>
+      .box { fill: #FDFBF7; stroke: #D9D2C5; stroke-width: 1.2; }
+      .key { fill: #FDFBF7; stroke: #1F1B16; stroke-width: 1.4; }
+      .t { font-size: 15px; fill: #1F1B16; font-weight: 600; }
+      .s { font-size: 12px; fill: #6B6359; }
+      .m { font-size: 11.5px; fill: #1F1B16; font-family: Menlo, Consolas, monospace; }
+      .n { font-size: 11px; fill: #6B6359; font-family: Menlo, Consolas, monospace; }
+      .line { stroke: #1F1B16; stroke-width: 1.3; fill: none; }
+      .dash { stroke: #1F1B16; stroke-width: 1.3; fill: none; stroke-dasharray: 5 4; }
+    </style>
+  </defs>
+
+  <rect width="960" height="610" fill="#F7F4EE"/>
+  <text x="30" y="26" class="n">YOUR MACHINE · make up</text>
+  <text x="660" y="26" class="n">STORED AND SHOWN</text>
+
+  <!-- the lab -->
+  <rect x="30" y="40" width="260" height="300" rx="14" class="key"/>
+  <text x="48" y="66" class="t">Demonstration lab</text>
+  <text x="48" y="84" class="s">private Docker network, no published ports</text>
+  <g class="m">
+    <rect x="48" y="100" width="108" height="26" rx="7" fill="url(#dots)" stroke="#0F766E"/><text x="56" y="118">edge-gateway</text>
+    <rect x="164" y="100" width="108" height="26" rx="7" fill="url(#hatch)" stroke="#BE123C"/><text x="172" y="118">payments-api</text>
+    <rect x="48" y="134" width="108" height="26" rx="7" fill="url(#dots)" stroke="#0F766E"/><text x="56" y="152">auth-service</text>
+    <rect x="164" y="134" width="108" height="26" rx="7" fill="url(#hatch)" stroke="#BE123C"/><text x="172" y="152">internal-api</text>
+    <rect x="48" y="168" width="108" height="26" rx="7" fill="#FDFBF7" stroke="#B45309" stroke-dasharray="4 3"/><text x="56" y="186">legacy-reports</text>
+    <rect x="164" y="168" width="108" height="26" rx="7" fill="#FDFBF7" stroke="#B45309" stroke-dasharray="4 3"/><text x="172" y="186">ledger-db</text>
+    <rect x="48" y="202" width="108" height="26" rx="7" fill="url(#dots)" stroke="#0F766E"/><text x="56" y="220">bastion</text>
+    <rect x="164" y="202" width="108" height="26" rx="7" fill="url(#hatch)" stroke="#BE123C"/><text x="172" y="220">old-bastion</text>
+  </g>
+  <text x="48" y="254" class="s">8 services: nginx, Go and OpenSSH,</text>
+  <text x="48" y="270" class="s">with a lab CA. Key exchange shown:</text>
+  <rect x="48" y="284" width="12" height="12" rx="3" fill="url(#dots)" stroke="#0F766E"/><text x="66" y="294" class="s">hybrid</text>
+  <rect x="118" y="284" width="12" height="12" rx="3" fill="url(#hatch)" stroke="#BE123C"/><text x="136" y="294" class="s">classical</text>
+  <rect x="198" y="284" width="12" height="12" rx="3" fill="#FDFBF7" stroke="#B45309" stroke-dasharray="3 2"/><text x="216" y="294" class="s">unknown</text>
+  <text x="48" y="322" class="n">config/allowlist.yaml</text>
+
+  <!-- the pipeline -->
+  <rect x="350" y="40" width="250" height="76" rx="12" class="box"/>
+  <text x="366" y="64" class="t">1 · Scan</text>
+  <text x="366" y="83" class="s">real TLS and SSH handshakes, with</text>
+  <text x="366" y="99" class="s">allowlisted lab targets only</text>
+
+  <rect x="350" y="146" width="250" height="76" rx="12" class="box"/>
+  <text x="366" y="170" class="t">2 · Classify</text>
+  <text x="366" y="189" class="s">per function: key exchange, signatures,</text>
+  <text x="366" y="205" class="s">certificates, cipher; unknown is not a pass</text>
+
+  <rect x="350" y="252" width="250" height="76" rx="12" class="box"/>
+  <text x="366" y="276" class="t">3 · Prioritise</text>
+  <text x="366" y="295" class="s">rules + declared context, in two lanes:</text>
+  <text x="366" y="311" class="s">harvest-now-decrypt-later, authentication</text>
+
+  <rect x="350" y="358" width="250" height="92" rx="12" class="box"/>
+  <text x="366" y="382" class="t">4 · Explain (optional AI)</text>
+  <text x="366" y="401" class="s">LangGraph → Claude → validator.</text>
+  <text x="366" y="417" class="s">Each sentence is checked against the</text>
+  <text x="366" y="433" class="s">evidence; rejected ones are shown</text>
+
+  <path d="M350 78 H300" class="line" marker-end="url(#arrow)"/>
+  <path d="M475 116 V146" class="line" marker-end="url(#arrow)"/>
+  <path d="M475 222 V252" class="line" marker-end="url(#arrow)"/>
+  <path d="M475 328 V358" class="line" marker-end="url(#arrow)"/>
+
+  <!-- the lab change -->
+  <rect x="30" y="374" width="260" height="104" rx="12" class="box"/>
+  <text x="46" y="398" class="t">5 · Change and verify</text>
+  <text x="46" y="417" class="s">with a named approval, write one of two</text>
+  <text x="46" y="433" class="s">fixed lines; payments-api runs nginx -t,</text>
+  <text x="46" y="449" class="s">reloads; Fieldbook rescans, benchmarks</text>
+  <text x="46" y="465" class="s">and can roll back. No Docker socket.</text>
+  <path d="M160 374 V350" class="line" marker-end="url(#arrow)"/>
+
+  <!-- bus to storage -->
+  <path d="M600 78 H630 M600 184 H630 M600 290 H630 M600 404 H630 M290 426 H320 V500 H630 V78" class="line"/>
+  <path d="M630 92 H658" class="line" marker-end="url(#arrow)"/>
+
+  <!-- storage and app -->
+  <rect x="660" y="40" width="270" height="92" rx="12" class="key"/>
+  <text x="676" y="64" class="t">Postgres</text>
+  <text x="676" y="83" class="s">scans, evidence with sha256,</text>
+  <text x="676" y="99" class="s">event log, plans and analyst runs,</text>
+  <text x="676" y="115" class="s">standards passages (full-text search)</text>
+
+  <rect x="660" y="162" width="270" height="62" rx="12" class="box"/>
+  <text x="676" y="186" class="t">FastAPI on localhost</text>
+  <text x="676" y="205" class="s">live event stream (SSE), one job at a time</text>
+
+  <rect x="660" y="254" width="270" height="78" rx="12" class="box"/>
+  <text x="676" y="278" class="t">React app</text>
+  <text x="676" y="297" class="s">Overview · Inventory · Topology · Migration</text>
+  <text x="676" y="313" class="s">Verification lab · Reports · Agent activity</text>
+
+  <rect x="660" y="362" width="270" height="78" rx="12" class="box"/>
+  <text x="676" y="386" class="t">6 · Export</text>
+  <text x="676" y="405" class="s">Markdown summary, JSON inventory,</text>
+  <text x="676" y="421" class="s">CycloneDX 1.6 CBOM, evidence zip</text>
+
+  <path d="M795 132 V162" class="line" marker-end="url(#arrow)"/>
+  <path d="M795 224 V254" class="line" marker-end="url(#arrow)"/>
+  <path d="M795 332 V362" class="line" marker-end="url(#arrow)"/>
+
+  <!-- the replay -->
+  <rect x="30" y="530" width="900" height="56" rx="12" class="key"/>
+  <text x="46" y="554" class="t">Replay on GitHub Pages</text>
+  <text x="46" y="572" class="s">one recorded survey saved as the API's own answers and event logs, played back in the browser: no server, no keys, nothing can be scanned</text>
+  <path d="M930 401 H948 V558 H932" class="dash" marker-end="url(#arrow)"/>
+  <text x="838" y="520" class="n">make replay-data</text>
+</svg>

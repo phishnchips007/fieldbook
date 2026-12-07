@@ -1,5 +1,5 @@
 # Fieldbook: demonstration lab + app (api, db, scanner). Everything stays on one private Docker network (fieldbook-lab);
-# no ports are published to the host. Images are pinned by tag (shortcut: pin digests before release, M7).
+# the lab publishes no ports, and the API only on the host's loopback. Images are pinned by digest, so a moved tag can't change what runs.
 name: fieldbook
 
 x-tls: &tls
@@ -11,17 +11,17 @@ x-tls: &tls
 services:
   edge-gateway:
     <<: *tls
-    image: nginx:1.29-alpine
+    image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
     volumes: ["./lab/pki/out:/pki:ro", "./lab/nginx/edge-gateway.conf:/etc/nginx/nginx.conf:ro"]
   payments-api:
     <<: *tls
-    image: nginx:1.29-alpine
+    image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
     volumes: ["./lab/pki/out:/pki:ro", "./lab/nginx/payments-api.conf:/etc/nginx/nginx.conf:ro",
               "./lab/payments/watch.sh:/watch.sh:ro", "payments-control:/etc/nginx/fieldbook"]
     entrypoint: ["sh", "/watch.sh"]
   internal-api:
     <<: *tls
-    image: nginx:1.29-alpine
+    image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
     volumes: ["./lab/pki/out:/pki:ro", "./lab/nginx/internal-api.conf:/etc/nginx/nginx.conf:ro"]
   auth-service:
     <<: *tls
@@ -44,7 +44,7 @@ services:
 
   # ---- app ----
   db:
-    image: pgvector/pgvector:pg17
+    image: pgvector/pgvector:pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
     environment: [POSTGRES_USER=fieldbook, POSTGRES_PASSWORD=fieldbook, POSTGRES_DB=fieldbook]  # local-only, never published
     networks: [app]
     mem_limit: 256m

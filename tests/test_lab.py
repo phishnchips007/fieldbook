@@ -11,7 +11,7 @@ from fieldbook import api, lab
 
 client = TestClient(api.app, base_url="http://localhost")
 H = {"x-fieldbook-client": "web"}
-APPROVER = {"approver": "Ali (owner)"}
+APPROVER = {"approver": "Sam (lab owner)"}
 
 
 class Now:
@@ -82,7 +82,7 @@ def test_proposal_is_one_fixed_change_and_approval_is_recorded(store, monkeypatc
     assert r.status_code == 202
     assert (
         changes[p["id"]]["state"] == "applied"
-        and changes[p["id"]]["approved"]["by"] == "Ali (owner)"
+        and changes[p["id"]]["approved"]["by"] == "Sam (lab owner)"
     )
     assert [k for k, _ in events] == ["lab_proposed", "lab_approved", "lab_done"]
     assert not api._lab_lock.locked()
@@ -113,7 +113,8 @@ def test_rollback_only_from_an_applied_change(store, monkeypatch):
     monkeypatch.setattr(lab, "rollback", lambda c, emit: c | {"state": "rolled-back"})
     assert client.post("/api/lab/changes/c1/rollback", headers=H, json=APPROVER).status_code == 202
     assert (
-        changes["c1"]["state"] == "rolled-back" and changes["c1"]["rollback"]["by"] == "Ali (owner)"
+        changes["c1"]["state"] == "rolled-back"
+        and changes["c1"]["rollback"]["by"] == "Sam (lab owner)"
     )
     # The rollback has its own event stream, so following it never stops at the change's "done".
     assert {d["run_id"] for _, d in store[1]} == {"c1-rollback"}

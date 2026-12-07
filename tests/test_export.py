@@ -100,14 +100,14 @@ def test_summary_keeps_rejected_sentences_and_unobserved_services(stored):
 
 
 def test_summary_reports_the_lab_change(stored):
-    change = {"target": "payments-api", "state": "applied", "approved": {"by": "Ali", "at": "2026-12-07T08:41:00"},
+    change = {"target": "payments-api", "state": "applied", "approved": {"by": "Sam", "at": "2026-12-07T08:41:00"},
               "lines": {"from": "a;", "to": "b;"}, "rescan": [{"function": "key_exchange", "algorithm": "X25519MLKEM768"}],
               "benchmark": {"classical": {"median_ms": 1.2}, "hybrid": {"median_ms": 1.3},
                             "rounds": [{"classical": 1.2, "hybrid": 1.3}, {"classical": 1.3, "hybrid": 1.2}]},
               "after": {"grid": [{"client": "OpenSSL 3.0 s_client", "version": "3.0.19", "group": "X25519"}]},
               "gaps": ["Certificate key remains RSA-2048 (quantum-vulnerable)."]}  # fmt: skip
     md = export.markdown(stored, PLAN, change)
-    assert "approved by Ali" in md and "Rescan negotiated **X25519MLKEM768**" in md
+    assert "approved by Sam" in md and "Rescan negotiated **X25519MLKEM768**" in md
     assert "hybrid was slower in 1 of 2 rounds" in md and "- Certificate key remains RSA-2048" in md
 
 

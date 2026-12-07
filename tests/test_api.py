@@ -111,7 +111,7 @@ def _run_analyst(monkeypatch, scan, model):
     events, saved = [], []
     monkeypatch.setattr(api.db, "get_scan", lambda sid: scan)
     monkeypatch.setattr(api.store, "search", lambda q, k=5: [])
-    monkeypatch.setattr(api, "Claude", lambda: model)
+    monkeypatch.setattr(api, "Claude", lambda **kw: model)
     monkeypatch.setattr(api.threading, "Thread", Now)
     monkeypatch.setattr(
         api.db, "add_event", lambda sid, kind, target, data: events.append((kind, data))
