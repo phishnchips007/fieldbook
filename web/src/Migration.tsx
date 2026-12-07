@@ -1,6 +1,7 @@
 import { ChevronDown, ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type Claim, type Observation, type Passage, type Plan, type PlanItem, type PlanSource, type RecommendationEval, type Scan } from './api'
+import { startRun, useLiveRun } from './runs'
 import { Explain } from './ui'
 
 const LANES = {
@@ -35,7 +36,8 @@ export function Migration({ scan, onOpen }: { scan: Scan | null; onOpen: (o: Obs
   const key = scan ? `${scan.id}/${source}` : ''
   const [, rerender] = useState(0)
   const [error, setError] = useState<string | null>(null)
-  const [asking, setAsking] = useState(false)
+  const live = useLiveRun()
+  const asking = live?.status === 'running' && live.scanId === scan?.id
   const plan = plans.get(key)
   useEffect(() => {
     if (!scan || plans.has(key)) return
@@ -48,14 +50,15 @@ export function Migration({ scan, onOpen }: { scan: Scan | null; onOpen: (o: Obs
 
   const ask = async () => {
     if (!scan) return
-    setAsking(true)
     setError(null)
     try {
-      plans.set(key, await api.analyse(scan.id))
+      const run = await startRun(scan.id)
+      if (run.status === 'failed') return setError(`The analyst stopped: ${run.reason}`)
+      plans.set(`${scan.id}/analyst`, await api.plan(scan.id, 'analyst'))
+      rerender((n) => n + 1)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The analyst failed.')
     }
-    setAsking(false)
   }
 
   if (!scan) return <p className="surface px-6 py-16 text-center">Run a survey first. The plan is built from its results.</p>
@@ -90,6 +93,14 @@ export function Migration({ scan, onOpen }: { scan: Scan | null; onOpen: (o: Obs
             <button onClick={ask} disabled={asking} className="mt-6 rounded-[10px] bg-ink px-5 py-2 text-sm font-medium text-card disabled:opacity-60">
               {asking ? 'The analyst is writing…' : 'Ask the analyst (paid call)'}
             </button>
+            {asking && (
+              <p className="mt-3 text-[13px]">
+                Takes about a minute.{' '}
+                <a href="#/activity" className="underline underline-offset-4 hover:text-fg">
+                  Watch each step on Agent activity
+                </a>
+              </p>
+            )}
           </div>
         </section>
       )}

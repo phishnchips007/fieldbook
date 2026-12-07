@@ -3,7 +3,8 @@
 Every sentence Fieldbook shows about a scan is a Claim that points at the observations and
 standards passages it rests on. The validator never writes prose; it only checks:
   - the kind is known, and every cited id exists
-  - every algorithm, group or key size named in the text appears in something the claim cites
+  - every algorithm, group or key size named in the text appears in something the claim cites (a
+    group the server refused supports only a sentence that says it was refused)
   - every quoted span appears word for word in a cited passage
   - facts cite an observation; recommendations cite an observation and a standards passage
   - no recommendation for a service whose function could not be observed: the honest answer there
@@ -51,11 +52,61 @@ class Claim:
     service: str | None = None
 
 
+def _token(name: str) -> str:
+    return rf"(?<![A-Za-z0-9]){re.escape(name)}(?![A-Za-z0-9])"
+
+
 def _names_in(text: str, names: set[str]) -> set[str]:
     """Names that appear in text as whole tokens, so X25519 does not match inside X25519MLKEM768."""
-    return {
-        n for n in names if re.search(rf"(?<![A-Za-z0-9]){re.escape(n)}(?![A-Za-z0-9])", text, re.I)
-    }
+    return {n for n in names if re.search(_token(n), text, re.I)}
+
+
+# How a sentence says a group was refused: "rejected the hybrid group X", "X was refused",
+# "when offered X and Y, the server refused both".
+REFUSAL = re.compile(r"\b(reject\w*|refus\w*|declin\w*|(?:does|did|do)(?:\s+not|n't)\s+(?:support|accept|offer)\w*"
+                     r"|not\s+(?:supported|accepted|offered))\b", re.I)  # fmt: skip
+CHOSEN = re.compile(
+    r"\b(negotiat|use|using|support|accept|prefer|enabl|offer|chose|choos|select|pick)\w*", re.I
+)
+CONTRAST = re.compile(r"\b(but|while|whereas|however|instead|except|although|though|yet)\b", re.I)
+NEGATED = re.compile(r"(\b(not|never|no)\s+(\w+\s+)?|n't\s+)$", re.I)
+# "when offered X" and "X was offered" describe what the scanner tried, not what the server chose.
+ASKED = re.compile(r"\b(when|if|once|was|were|being)\s+$", re.I)
+
+
+def _refusals(text: str) -> list[re.Match]:
+    return [r for r in REFUSAL.finditer(text) if not NEGATED.search(text[: r.start()])]
+
+
+def _chooses(span: str) -> bool:
+    return any(not (m.group().lower() == "offered" and ASKED.search(span[: m.start()]))
+               for m in CHOSEN.finditer(span))  # fmt: skip
+
+
+def _clear(span: str) -> bool:
+    """Nothing in this stretch says the group was chosen, or turns the sentence ("but")."""
+    return not _chooses(span) and not CONTRAST.search(span)
+
+
+def _said_refused(text: str, name: str) -> bool:
+    """True if every mention of `name` is governed by a refusal in its own sentence: a refusal
+    before it ("rejected the groups A, B and X"), or after it with nothing choosing it on either
+    side ("when offered X and Y, the server refused both"). Rejected: "did not reject X",
+    "rejected X25519 and negotiated X", "negotiated X and rejected it", "rejected A but chose X"."""
+    mentions = 0
+    for sentence in re.split(r"(?<=[.;!?])\s+", text):
+        refusals = _refusals(sentence)
+        for m in re.finditer(_token(name), sentence, re.I):
+            mentions += 1
+            before = [r for r in refusals if r.end() <= m.start()]
+            after = [r for r in refusals if r.start() >= m.end()]
+            lead = sentence[before[-1].end() if before else 0 : m.start()]
+            governed = (before and _clear(lead)) or (
+                after and _clear(lead) and _clear(sentence[m.end() : after[0].start()])
+            )
+            if not governed:
+                return False
+    return mentions > 0
 
 
 def _without(params: dict | None, key: str) -> dict:
@@ -87,14 +138,21 @@ def validate(
     cited = [chunks[i] for i in claim.citation_ids if i in chunks]
 
     names = KNOWN_NAMES | {o["algorithm"] for o in observations.values() if o.get("algorithm")}
-    # A group the server refused is not evidence for it, so rejected_groups never supports a name.
+    # A group the server refused is evidence only that it was refused: it supports a sentence
+    # saying so, never one saying it was used (the X448 case).
     support = " ".join(
         [f"{o.get('algorithm') or ''} {_without(o.get('params'), 'rejected_groups')}" for o in obs]
         + [c["text"] for c in cited]
     )
+    refused = " ".join(str((o.get("params") or {}).get("rejected_groups", "")) for o in obs)
     for n in sorted(_names_in(claim.text, names)):
-        if not _names_in(support, {n}):
+        if _names_in(support, {n}):
+            continue
+        if not _names_in(refused, {n}):
             problems.append(f"names {n}, which nothing it cites contains")
+        elif not _said_refused(claim.text, n):
+            problems.append(f"names {n}, which the cited evidence shows only as refused by the "
+                            "server; say it was refused, or cite evidence that it is used")  # fmt: skip
 
     passages = [_norm(c["text"]) for c in cited]
     for q in claim.quoted_spans:

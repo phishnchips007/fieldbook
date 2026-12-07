@@ -180,6 +180,38 @@ def events_after(scan_id: str, after: int) -> list[dict]:
         ).fetchall()
 
 
+def run_events_after(run_id: str, after: int) -> list[dict]:
+    """One analyst run's events (they carry its run_id), for the live Agent activity view."""
+    with connect() as c:
+        return c.execute(
+            """SELECT seq, ts, kind, target, data FROM events
+               WHERE data->>'run_id' = %s AND seq > %s ORDER BY seq""",
+            (run_id, after),
+        ).fetchall()
+
+
+def list_analyses(scan_id: str) -> list[dict]:
+    """Saved analyst runs for a scan, newest first: the summary, not the claims."""
+    with connect() as c:
+        return c.execute(
+            """SELECT report->>'run_id' AS run_id, created_at, report->'usage' AS usage,
+                      jsonb_array_length(report->'claims') AS claims,
+                      (SELECT count(*) FROM jsonb_array_elements(report->'claims') c
+                        WHERE c->>'status' = 'rejected') AS rejected,
+                      (report->>'repaired')::int AS repaired
+               FROM analyses WHERE scan_id = %s ORDER BY id DESC""",
+            (scan_id,),
+        ).fetchall()
+
+
+def get_analysis(run_id: str) -> dict | None:
+    with connect() as c:
+        row = c.execute(
+            "SELECT scan_id, report FROM analyses WHERE report->>'run_id' = %s", (run_id,)
+        ).fetchone()
+    return row and {"scan_id": row["scan_id"]} | row["report"]
+
+
 def save_analysis(scan_id: str, report: dict) -> None:
     with connect() as c:
         c.execute(

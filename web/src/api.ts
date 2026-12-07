@@ -86,6 +86,21 @@ export type Plan = {
   repaired?: number
 }
 
+type Call = { model: string; input_tokens: number; output_tokens: number; prompt_sha256: string; prompt_chars: number; cost_usd: number | null }
+export type Rejected = Pick<Claim, 'id' | 'lane' | 'service' | 'kind' | 'text' | 'problems'>
+type Cite = Pick<Passage, 'id' | 'publisher' | 'title' | 'section' | 'status'>
+type StepBase = { finished_at: string; duration_ms: number }
+/** One step of an analyst run, as the graph recorded it. */
+export type TraceStep = StepBase &
+  (
+    | { step: 'retrieve'; searches: { query: string; passages: Cite[] }[] }
+    | ({ step: 'write'; claims: number; accepted: number; rejected: Rejected[] } & Call)
+    | ({ step: 'repair'; asked: number; returned: number; accepted: number; rejected: Rejected[] } & Call)
+    | { step: 'report'; claims: number; accepted: number; rejected: number; passages_cited: number }
+  )
+export type RunSummary = { run_id: string; created_at: string; usage: Call[]; claims: number; rejected: number; repaired: number; cost_usd: number | null }
+export type Run = { run_id: string; scan_id: string; started_at: string; finished_at: string; trace: TraceStep[]; usage: Call[]; cost_usd: number | null }
+
 export type ScanEvent = { seq: number; ts: string; kind: string; target: string | null; data: Record<string, unknown> }
 
 export type TopoLane = { class: Cls; observation_id: string | null } | null
@@ -131,11 +146,23 @@ export const api = {
   latest: () => get<Scan>('/api/scans/latest'),
   scans: () => get<ScanSummary[]>('/api/scans').then((s) => s ?? []),
   plan: (scanId: string, source: PlanSource) => get<Plan>(`/api/scans/${scanId}/plan?source=${source}`),
-  async analyse(scanId: string): Promise<Plan> {
+  /** Starts a paid analyst run in the background; follow it with followRun. */
+  async analyse(scanId: string): Promise<string> {
     const r = await fetch(`/api/scans/${scanId}/analysis`, { method: 'POST', headers: { 'X-Fieldbook-Client': 'web' } })
     const body = await r.json()
     if (!r.ok) throw new Error(body.detail ?? `the analyst failed (${r.status})`)
-    return body
+    return body.run_id
+  },
+  runs: (scanId: string) => get<RunSummary[]>(`/api/scans/${scanId}/analyses`).then((r) => r ?? []),
+  run: (runId: string) => get<Run>(`/api/analyses/${runId}`),
+  followRun(runId: string, onEvent: (kind: string, data: Record<string, unknown>) => void): () => void {
+    const es = new EventSource(`/api/analyses/${runId}/events`)
+    for (const k of ['agent_step', 'analysis_saved', 'analysis_failed'])
+      es.addEventListener(k, (m) => {
+        onEvent(k, JSON.parse((m as MessageEvent).data).data)
+        if (k !== 'agent_step') es.close()
+      })
+    return () => es.close()
   },
   topology: (scanId: string) => get<Topology>(`/api/scans/${scanId}/topology`),
   recommendationEval: () => get<RecommendationEval>('/api/evaluation/recommendation'),

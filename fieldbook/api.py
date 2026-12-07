@@ -18,7 +18,7 @@ from fieldbook import db
 from fieldbook.agents.analyst import analyse
 from fieldbook.agents.baseline import baseline
 from fieldbook.agents.claims import review
-from fieldbook.agents.reasoner import Claude, ReasonerError
+from fieldbook.agents.reasoner import Claude, ReasonerError, cost
 from fieldbook.classify import RULES
 from fieldbook.knowledge import store
 from fieldbook.model import now
@@ -32,6 +32,7 @@ CA = os.environ.get("FIELDBOOK_CA", "/ca/ca.crt")
 ASSETS = os.environ.get("FIELDBOOK_ASSETS", DEFAULT_ASSETS)
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
 _scan_lock = threading.Lock()  # one scan at a time
+_analysis_lock = threading.Lock()
 
 
 @asynccontextmanager
@@ -160,19 +161,63 @@ def plan(scan_id: str, source: str = "baseline"):
     return out | {"source": "baseline", "claims": reviewed, "passages": passages}
 
 
-@app.post("/api/scans/{scan_id}/analysis")
+@app.post("/api/scans/{scan_id}/analysis", status_code=202)
 def analysis(scan_id: str):
-    """Ask the AI analyst to write the report. A paid model call with the user's own key."""
+    """Ask the AI analyst to write the report: a paid model call with the user's own key. Runs in
+    the background; follow /api/analyses/{run_id}/events to watch each step."""
     s, items = _plan_inputs(scan_id)
     try:
-        report = analyse(s, items, functools.cache(store.search), Claude())
+        reasoner = Claude()
     except ReasonerError as e:
         raise HTTPException(503, f"the analyst could not run: {e}") from e
-    for u in report["usage"]:
-        db.add_event(scan_id, "model_call", None, u)  # hash and size of the prompt, never the text
-    db.save_analysis(scan_id, report)
-    return {"scan_id": scan_id, "source": "analyst", "items": [asdict(i) for i in items],
-            "has_analysis": True} | report  # fmt: skip
+    if not _analysis_lock.acquire(blocking=False):  # one paid run at a time
+        raise HTTPException(409, "the analyst is already running")
+    run_id = f"run-{new_scan_id().removeprefix('scan-')}"
+    try:
+        db.add_event(scan_id, "analysis_started", None, {"run_id": run_id, "model": reasoner.model})
+        threading.Thread(
+            target=_analyse, args=(scan_id, run_id, s, items, reasoner), daemon=True
+        ).start()
+    except Exception:
+        _analysis_lock.release()
+        raise
+    return {"run_id": run_id}
+
+
+def _analyse(scan_id: str, run_id: str, s: dict, items, reasoner) -> None:
+    emit = lambda kind, data: db.add_event(scan_id, kind, None, {"run_id": run_id} | data)  # noqa: E731
+    try:
+        started = now()
+        report = analyse(s, items, functools.cache(store.search), reasoner,
+                         emit=lambda step: emit("agent_step", step))  # fmt: skip
+        for u in report["usage"]:
+            emit("model_call", u)  # hash and size of the prompt, never the text
+        db.save_analysis(
+            scan_id, report | {"run_id": run_id, "started_at": started, "finished_at": now()}
+        )
+        emit("analysis_saved", {"cost_usd": cost(report["usage"])})
+    except Exception as e:  # noqa: BLE001 - recorded and shown, never silently lost
+        emit(
+            "analysis_failed",
+            {"reason": str(e) if isinstance(e, ReasonerError) else f"{type(e).__name__}: {e}"},
+        )
+    finally:
+        _analysis_lock.release()
+
+
+@app.get("/api/scans/{scan_id}/analyses")
+def analyses(scan_id: str):
+    """Saved analyst runs for this scan, newest first."""
+    return [r | {"cost_usd": cost(r["usage"] or [])} for r in db.list_analyses(scan_id)]
+
+
+@app.get("/api/analyses/{run_id}")
+def analysis_run(run_id: str):
+    """One saved run: its trace, claims and usage."""
+    run = db.get_analysis(run_id)
+    if not run:
+        raise HTTPException(404, "no saved analyst run with that id")
+    return run | {"cost_usd": cost(run["usage"])}
 
 
 @app.get("/api/evaluation/recommendation")
@@ -184,21 +229,30 @@ def recommendation_eval():
     return json.loads(path.read_text())
 
 
-TERMINAL = {"scan_saved", "scan_failed"}
-
-
 @app.get("/api/scans/{scan_id}/events")
 async def events(scan_id: str, request: Request):
     """Server-Sent Events: replays everything so far, then streams new events until the scan ends."""
+    return _sse(
+        request, lambda after: db.events_after(scan_id, after), {"scan_saved", "scan_failed"}
+    )
 
+
+@app.get("/api/analyses/{run_id}/events")
+async def run_events(run_id: str, request: Request):
+    """The same for one analyst run: each step as it finishes, until it is saved or fails."""
+    terminal = {"analysis_saved", "analysis_failed"}
+    return _sse(request, lambda after: db.run_events_after(run_id, after), terminal)
+
+
+def _sse(request: Request, fetch, terminal: set[str]) -> StreamingResponse:
     async def stream():
         after, idle = int(request.headers.get("last-event-id") or 0), 0
         while not await request.is_disconnected():
-            rows = await asyncio.to_thread(db.events_after, scan_id, after)
+            rows = await asyncio.to_thread(fetch, after)
             for r in rows:
                 after = r["seq"]
                 yield f"id: {r['seq']}\nevent: {r['kind']}\ndata: {db.to_json(r)}\n\n"
-                if r["kind"] in TERMINAL:
+                if r["kind"] in terminal:
                     return
             idle = 0 if rows else idle + 1
             # ~5 minutes with nothing new: stop rather than hold the connection forever.

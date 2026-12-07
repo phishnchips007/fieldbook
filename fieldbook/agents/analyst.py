@@ -11,6 +11,7 @@ untrusted data, and identifying details are redacted before the call.
 import json
 import operator
 import re
+import time
 from collections.abc import Callable
 from dataclasses import asdict
 from typing import Annotated, TypedDict
@@ -19,10 +20,12 @@ from langgraph.graph import END, START, StateGraph
 
 from fieldbook.agents.baseline import HYBRID, TLS13_QUOTE
 from fieldbook.agents.claims import KINDS, Claim, review
-from fieldbook.agents.reasoner import Reasoner
+from fieldbook.agents.reasoner import Reasoner, Usage, cost
+from fieldbook.model import now
 from fieldbook.prioritize import Item, unobserved
 
 Retriever = Callable[[str], list[dict]]
+Emit = Callable[[dict], None]
 
 SYSTEM = """You are the analyst in Fieldbook, a tool that assesses how ready a small set of
 services is for post-quantum cryptography. You write the findings for a migration plan.
@@ -123,17 +126,24 @@ class State(TypedDict, total=False):
     usage: Annotated[list[dict], operator.add]  # every model call appends one entry
     first_pass: dict
     repaired: int
+    # One entry per step, for the Agent activity page: what it read, what it wrote, what the
+    # validator said, time and tokens. Prompts appear only as a hash and size.
+    trace: Annotated[list[dict], operator.add]
 
 
 def graph(retrieve: Retriever, reasoner: Reasoner):
     """retrieve -> write -> (repair once, if anything was rejected) -> report"""
 
     def retrieve_standards(st: State) -> State:
-        return {
-            "passages": {p["id"]: p for q in queries(st["scan"], st["items"]) for p in retrieve(q)}
-        }
+        t0, found = time.monotonic(), {}
+        for q in queries(st["scan"], st["items"]):
+            found[q] = retrieve(q)
+        searches = [{"query": q, "passages": [_cite(p) for p in hits]} for q, hits in found.items()]
+        return {"passages": {p["id"]: p for hits in found.values() for p in hits},
+                "trace": [_step("retrieve", t0, searches=searches)]}  # fmt: skip
 
     def write(st: State) -> State:
+        t0 = time.monotonic()
         scan, items, passages = st["scan"], st["items"], st["passages"]
         services = sorted({it.service for it in items})
         data = {
@@ -156,11 +166,14 @@ def graph(retrieve: Retriever, reasoner: Reasoner):
         tried = sum(
             c["kind"] == "recommendation" and (c["lane"], c["service"]) in unseen for c in claims
         )
+        step = _step("write", t0, **_call(usage), claims=len(claims), accepted=len(claims) - rejected,
+                     rejected=[_rejected(c) for c in claims if c["status"] == "rejected"])  # fmt: skip
         return {"prompt": prompt, "claims": claims, "usage": [asdict(usage)], "repaired": 0,
                 "first_pass": {"claims": len(claims), "rejected": rejected,
-                               "unobserved_recommendations": tried}}  # fmt: skip
+                               "unobserved_recommendations": tried}, "trace": [step]}  # fmt: skip
 
     def repair(st: State) -> State:
+        t0 = time.monotonic()
         rejected = [c for c in st["claims"] if c["status"] == "rejected"]
         ask = [{k: c[k] for k in ("lane", "service", "kind", "text", "observation_ids",
                                   "citation_ids", "quoted_spans", "problems")} for c in rejected]  # fmt: skip
@@ -170,13 +183,19 @@ def graph(retrieve: Retriever, reasoner: Reasoner):
                        unobserved(st["items"]))  # fmt: skip
         # A claim still rejected after its one repair stays in the report, marked rejected.
         kept = [c for c in st["claims"] if c["status"] == "accepted"]
-        return {"claims": kept + fixed, "usage": [asdict(usage)],
-                "repaired": sum(c["status"] == "accepted" for c in fixed)}  # fmt: skip
+        ok = sum(c["status"] == "accepted" for c in fixed)
+        step = _step("repair", t0, **_call(usage), asked=len(rejected), returned=len(fixed),
+                     accepted=ok, rejected=[_rejected(c) for c in fixed if c["status"] == "rejected"])  # fmt: skip
+        return {"claims": kept + fixed, "usage": [asdict(usage)], "repaired": ok, "trace": [step]}
 
     def report(st: State) -> State:
+        t0 = time.monotonic()
         cited = {i for c in st["claims"] for i in c["citation_ids"] if i in st["passages"]}
+        ok = sum(c["status"] == "accepted" for c in st["claims"])
+        step = _step("report", t0, claims=len(st["claims"]), accepted=ok,
+                     rejected=len(st["claims"]) - ok, passages_cited=len(cited))  # fmt: skip
         return {"claims": _ordered(st["claims"], st["items"]),
-                "passages": {i: st["passages"][i] for i in sorted(cited)}}  # fmt: skip
+                "passages": {i: st["passages"][i] for i in sorted(cited)}, "trace": [step]}  # fmt: skip
 
     def after_write(st: State) -> str:
         return "repair" if any(c["status"] == "rejected" for c in st["claims"]) else "report"
@@ -193,9 +212,17 @@ def graph(retrieve: Retriever, reasoner: Reasoner):
     return g.compile()
 
 
-def analyse(scan: dict, items: list[Item], retrieve: Retriever, reasoner: Reasoner) -> dict:
-    st = graph(retrieve, reasoner).invoke({"scan": scan, "items": items, "usage": []})
-    return {k: st[k] for k in ("claims", "passages", "usage", "first_pass", "repaired")}
+def analyse(scan: dict, items: list[Item], retrieve: Retriever, reasoner: Reasoner,
+            emit: Emit | None = None) -> dict:  # fmt: skip
+    """Run the graph. `emit` gets each trace step as soon as it finishes, for the live view."""
+    st, sent = {}, 0
+    for st in graph(retrieve, reasoner).stream({"scan": scan, "items": items, "usage": [], "trace": []},
+                                               stream_mode="values"):  # fmt: skip
+        for step in st.get("trace", [])[sent:]:
+            if emit:
+                emit(step)
+        sent = len(st.get("trace", []))
+    return {k: st[k] for k in ("claims", "passages", "usage", "first_pass", "repaired", "trace")}
 
 
 def _observations(st: State) -> dict[str, dict]:
@@ -216,3 +243,24 @@ def _ordered(claims: list[dict], items: list[Item]) -> list[dict]:
     rank = {(it.lane, it.service): n for n, it in enumerate(items)}
     return sorted(claims, key=lambda c: (rank.get((c["lane"], c["service"]), len(rank)),
                                          KINDS.index(c["kind"])))  # fmt: skip
+
+
+def _step(name: str, t0: float, **details) -> dict:
+    return {
+        "step": name,
+        "finished_at": now(),
+        "duration_ms": round((time.monotonic() - t0) * 1000),
+    } | details
+
+
+def _call(usage: Usage) -> dict:
+    u = asdict(usage)
+    return u | {"cost_usd": cost([u])}
+
+
+def _cite(p: dict) -> dict:
+    return {k: p[k] for k in ("id", "publisher", "title", "section", "status")}
+
+
+def _rejected(c: dict) -> dict:
+    return {k: c[k] for k in ("id", "lane", "service", "kind", "text", "problems")}

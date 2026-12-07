@@ -4,7 +4,7 @@ Paid runs are made only with the owner's approval. Each entry records the date, 
 
 ## Recommendation eval: baseline vs AI analyst (M3)
 
-Three paid runs: runs 1 and 2 on 2026-12-06 (`uv run --env-file .env python -m evals.recommendation --analyst --live --runs 3`), run 3 on 2026-12-07 (`make eval-recommendation ARGS="--analyst --live --runs 3"`), all with `claude-opus-5-5`, effort `medium`, structured outputs and server-side fallback enabled (never used: Opus 5.5 answered every call). Prices are list price ($4 / $20 per million tokens).
+Four paid runs: runs 1 and 2 on 2026-12-06 (`uv run --env-file .env python -m evals.recommendation --analyst --live --runs 3`), runs 3 and 4 on 2026-12-07 (`make eval-recommendation ARGS="--analyst --live --runs 3"`), all with `claude-opus-5-5`, effort `medium`, structured outputs and server-side fallback enabled (never used: Opus 5.5 answered every call). Prices are list price ($4 / $20 per million tokens).
 
 The newest analyst comparison is also written to `evals/recommendation.json` (committed), which the Migration page shows under the plans.
 
@@ -15,13 +15,15 @@ The newest analyst comparison is also written to `evals/recommendation.json` (co
 | Baseline (rules + templates) | 7/8 | 100% | 0% | 100% | 6/6 | 0 |
 | AI analyst, run 1 (before the fix) | 18/24 | 100% | 5.9% | 100% | 11/18 | not measured |
 | AI analyst, run 2 (after the fix) | 24/24 | 100% | 7.4% | 100% | 18/18 | 0 |
-| AI analyst, run 3 (the app's real search) | **24/24** | 100% | 8.1% | 100% | **18/18** | **0** |
+| AI analyst, run 3 (the app's real search) | 24/24 | 100% | 8.1% | 100% | 18/18 | 0 |
+| AI analyst, run 4 (refusal sentences allowed) | **24/24** | 98.9% | **4.3%** | 100% | **18/18** | **0** |
 
 | Run | Calls | Tokens in | Tokens out | Cost | Recordings (replay free with `--analyst`) |
 |---|---|---|---|---|---|
 | 1 | 36 (24 drafts, 12 repairs) | 259,476 | 63,635 | about $2.31 | `evals/recordings/before-unobserved-rule/` (replays with the code as it was then) |
 | 2 | 38 (24 drafts, 14 repairs) | 279,993 | 54,849 | about $2.22 | `evals/recordings/in-memory-search/` (replays with the code as it was then) |
-| 3 | 39 (24 drafts, 15 repairs) | 379,068 | 57,255 | about $2.66 | `evals/recordings/analyst-run{1,2,3}.json` |
+| 3 | 39 (24 drafts, 15 repairs) | 379,068 | 57,255 | about $2.66 | `evals/recordings/strict-refusal-rule/` |
+| 4 | 31 (24 drafts, 7 repairs) | 287,517 | 53,482 | about $2.22 | `evals/recordings/analyst-run{1,2,3}.json` (first drafts replay; see below) |
 
 What the columns mean:
 - **Correct:** every hand-written check for the scenario passed.
@@ -56,5 +58,14 @@ The test data was also fixed before run 2: in the conflicting-evidence scenario,
 Both runs searched the standards with a simple in-memory stand-in, not the app's Postgres full-text search, so the eval could run without a database. The stand-in was weaker: for the authentication lane its top passage was FIPS 203 (key encapsulation) where the app returns FIPS 204, RFC 9794's certificates section and NIST IR 8547's digital signature section. The analyst's claims were still all valid against what it was given, but it was scored on slightly different passages than the Migration page uses.
 
 The eval now runs in the API container and uses the app's own search (`make eval-recommendation`). Re-scored that way, the baseline is unchanged at 7/8. Run 3 re-measured the analyst with the real search: the same 24/24 and 18/18, with no first-draft attempts on unseen services. Authentication recommendations now cite FIPS 204 (purpose and scope), NIST IR 8547 (digital signature algorithms) and RFC 9794 (certificates). Input tokens rose by about a third (280k to 379k), because the real search hands the analyst different passages, so a run now costs about $2.66 instead of $2.22.
+
+### Validator change after run 3: refusal sentences (disclosed, 2026-12-07)
+The first full analyst run on the lab scan (Agent activity page) had two true sentences rejected: "payments-api … rejected the hybrid group X25519MLKEM768". Since the X448 fix, a group the server refused never counted as support, so a sentence *about* the refusal failed too. That cost a repair call each time and never protected anything.
+
+The validator now lets a refused group support a sentence only when every mention of it is governed by a refusal in the same sentence, with nothing between them that says it was chosen and no turn like "but". Accepted: "rejected the hybrid groups A, B and X", "when offered X and Y, the server refused both", "X was refused". Still rejected: "did not reject X448", "rejected X25519 and negotiated X448", "negotiated X448 and rejected it", "rejected X25519 but chose X448" (all in `tests/test_claims.py`).
+
+The rule was widened in two steps. **Run 4** was scored with the first step (refusal before the name, within 60 characters): first-draft rejections fell from 8.1% to 4.3%, repair calls from 15 to 7, cost from $2.66 to $2.22. One sentence stayed rejected after repair (grounding 98.9%): in the missing-standards scenario it named X25519MLKEM768 as a possible upgrade, and with no standards to cite, nothing supports that. That is the validator working as intended.
+
+Reading run 4's 8 first-draft rejections by hand showed 5 more true refusal sentences (long lists of groups, and "…, the server refused both"), so the rule was widened again. Re-checking run 4's first drafts against it at no cost (the drafts don't depend on the rule; only the repair prompts do, which is why those no longer replay): **3 of 185 sentences rejected**. Two are the correct rejection above. One is still a true refusal the rule is deliberately too strict for ("rejected every hybrid and ML-KEM group offered, including …": a bare "offered" looks like the server choosing), and the repair step rewrites it. The published numbers stay run 4's; a new paid run would measure the final rule end to end.
 
 Remaining gap: the baseline still fails conflicting-evidence (its template always says "enable"). It is left as is, since that is the kind of judgement the analyst exists for.

@@ -1,5 +1,6 @@
 import { PencilLine } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { Activity } from './Activity'
 import { api, type Observation, type Rule, type Scan, type ScanSummary } from './api'
 import { Drawer } from './Drawer'
 import { Inventory } from './Inventory'
@@ -25,6 +26,12 @@ const PAGES = [
     label: 'Migration',
     title: 'Migration plan',
     sub: 'What to change first, in two separate lanes. Every sentence links to its evidence.',
+  },
+  {
+    id: 'activity',
+    label: 'Agent activity',
+    title: 'Agent activity',
+    sub: 'What the AI analyst did, step by step, and what the validator said about every sentence it wrote.',
   },
 ] as const
 type Page = (typeof PAGES)[number]['id']
@@ -87,7 +94,7 @@ export function App() {
             <span className="block text-xs text-fg-3">Cryptographic field survey</span>
           </span>
         </a>
-        <nav aria-label="Main" className="flex gap-1">
+        <nav aria-label="Main" className="flex flex-wrap gap-1">
           {PAGES.map((p) => (
             <a
               key={p.id}
@@ -132,6 +139,8 @@ export function App() {
             <Suspense fallback={<p className="surface px-6 py-16 text-center">Drawing the map…</p>}>
               <Topology scan={scan} onOpen={setOpen} />
             </Suspense>
+          ) : page === 'activity' ? (
+            <Activity scan={scan} />
           ) : (
             <Migration scan={scan} onOpen={setOpen} />
           ))}

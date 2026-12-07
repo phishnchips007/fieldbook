@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from fieldbook import api
+from fieldbook.agents.reasoner import ReasonerError, Usage
 
 client = TestClient(api.app, base_url="http://localhost")  # no `with`: skips the DB lifespan
 
@@ -70,9 +71,18 @@ def test_plan_ranks_and_validates_a_stored_scan(monkeypatch, scan):
     assert client.get("/api/scans/nope/plan").status_code == 404
 
 
+class Now:
+    """Runs a background thread's work immediately, so the test can read what it recorded."""
+
+    def __init__(self, target, args, daemon):
+        self.target, self.args = target, args
+
+    def start(self):
+        self.target(*self.args)
+
+
 def test_the_analyst_says_what_to_fix_when_no_model_key_is_set(monkeypatch, scan):
     monkeypatch.setattr(api.db, "get_scan", lambda sid: scan)
-    monkeypatch.setattr(api.store, "search", lambda q, k=5: [])
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
     monkeypatch.setenv(
@@ -80,6 +90,51 @@ def test_the_analyst_says_what_to_fix_when_no_model_key_is_set(monkeypatch, scan
     )  # ignore any `ant auth login` profile
     r = client.post(f"/api/scans/{scan['scan_id']}/analysis", headers={"x-fieldbook-client": "web"})
     assert r.status_code == 503 and "ANTHROPIC_API_KEY" in r.json()["detail"]
+
+
+class Model:
+    """A stand-in model: answers with nothing, or fails like a rejected API call."""
+
+    model = "test"
+
+    def __init__(self, fail=False):
+        self.fail = fail
+
+    def structured(self, system, user, schema):
+        if self.fail:
+            raise ReasonerError("RateLimitError: slow down")
+        return {"claims": []}, Usage("test", 10, 5, "h", len(user))
+
+
+def _run_analyst(monkeypatch, scan, model):
+    """Start a run with the background work done inline; return its id and recorded events."""
+    events, saved = [], []
+    monkeypatch.setattr(api.db, "get_scan", lambda sid: scan)
+    monkeypatch.setattr(api.store, "search", lambda q, k=5: [])
+    monkeypatch.setattr(api, "Claude", lambda: model)
+    monkeypatch.setattr(api.threading, "Thread", Now)
+    monkeypatch.setattr(
+        api.db, "add_event", lambda sid, kind, target, data: events.append((kind, data))
+    )
+    monkeypatch.setattr(api.db, "save_analysis", lambda sid, report: saved.append(report))
+    r = client.post(f"/api/scans/{scan['scan_id']}/analysis", headers={"x-fieldbook-client": "web"})
+    assert r.status_code == 202
+    return r.json()["run_id"], events, saved
+
+
+def test_an_analyst_run_streams_each_step_then_saves(monkeypatch, scan):
+    run, events, saved = _run_analyst(monkeypatch, scan, Model())
+    kinds = [k for k, _ in events]
+    assert kinds[0] == "analysis_started" and kinds[-1] == "analysis_saved"
+    assert [d["step"] for k, d in events if k == "agent_step"] == ["retrieve", "write", "report"]
+    assert all(d["run_id"] == run for _, d in events)
+    assert saved[0]["run_id"] == run and saved[0]["trace"][-1]["step"] == "report"
+
+
+def test_a_failed_analyst_run_is_recorded_and_frees_the_next_one(monkeypatch, scan):
+    run, events, saved = _run_analyst(monkeypatch, scan, Model(fail=True))
+    assert events[-1] == ("analysis_failed", {"run_id": run, "reason": "RateLimitError: slow down"})
+    assert not saved and not api._analysis_lock.locked()
 
 
 def test_topology_draws_every_target_and_the_declared_dependencies(monkeypatch, scan):

@@ -92,7 +92,48 @@ def test_baseline_report_on_a_real_scan_is_fully_accepted():
 def test_a_group_the_server_refused_does_not_support_a_claim():
     obs = {"k": {"id": "k", "algorithm": "X25519", "params": {"rejected_groups": ["X448"]}}}
     claim = Claim("x", "The server negotiated X448.", "fact", ["k"])
-    assert validate(claim, obs, {}) == ["names X448, which nothing it cites contains"]
+    (problem,) = validate(claim, obs, {})
+    assert problem.startswith("names X448, which the cited evidence shows only as refused")
+
+
+REFUSED = {"k": {"id": "k", "algorithm": "X25519", "params": {"supported_groups": ["X25519", "P-256"],
+                 "rejected_groups": ["X448", "X25519MLKEM768", "SecP256r1MLKEM768", "SecP384r1MLKEM1024", "MLKEM512"]}}}  # fmt: skip
+
+
+@pytest.mark.parametrize("text", [
+    "payments-api negotiated X25519 and rejected the hybrid group X25519MLKEM768.",
+    "It rejected every hybrid group tested, including X25519MLKEM768.",
+    "X448 was refused by the server.",
+    "The server does not support X448; it negotiated X25519.",
+    "It rejected the hybrid groups X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024, MLKEM512 and X448.",
+    "When offered the hybrid groups X25519MLKEM768 and X448, the server refused both.",
+    "Both X448 and X25519MLKEM768 were rejected.",
+    "It rejected every hybrid group that was offered, including X25519MLKEM768.",
+])  # fmt: skip
+def test_a_sentence_that_says_a_group_was_refused_is_supported_by_the_refusal(text):
+    assert validate(Claim("x", text, "fact", ["k"]), REFUSED, {}) == []
+
+
+@pytest.mark.parametrize("text", [
+    "The server did not reject X448.",                   # negated refusal: says it was accepted
+    "The server rejected X25519 and negotiated X448.",   # a choice verb between: X448 was used
+    "The server negotiated X448 and rejected it.",       # the mention itself is not a refusal
+    "It rejected the old groups. It prefers X448.",      # refusal is in another sentence
+    "X448 was not rejected.",
+    "The server rejected X25519 but chose X448.",          # "but" turns the sentence
+    "The server accepted X448 and rejected P-256.",        # chosen before, refusal is for another
+    "The server offers X448; when offered P-256 it refused.",
+    "The server prefers X448, then rejected the rest.",
+])  # fmt: skip
+def test_a_refused_group_never_supports_a_sentence_saying_it_was_used(text):
+    (problem,) = validate(Claim("x", text, "fact", ["k"]), REFUSED, {})
+    assert problem.startswith("names X448, which the cited evidence shows only as refused")
+
+
+def test_a_refusal_must_be_in_the_evidence_the_claim_cites():
+    claim = Claim("x", "The server rejected X448.", "fact", [])
+    assert validate(claim, REFUSED, {}) == ["names X448, which nothing it cites contains",
+                                            "a fact must cite at least one observation"]  # fmt: skip
 
 
 def test_no_recommendation_for_a_service_that_could_not_be_observed():

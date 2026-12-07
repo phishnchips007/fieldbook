@@ -5,8 +5,8 @@
  "models": [
   "claude-opus-5-5"
  ],
- "calls": 39,
- "cost_usd": 2.66,
+ "calls": 31,
+ "cost_usd": 2.22,
  "summary": {
   "baseline": {
    "correct": "7/8",
@@ -20,13 +20,13 @@
   },
   "analyst": {
    "correct": "24/24",
-   "grounding": 1.0,
-   "unsupported": 0.081,
+   "grounding": 0.989,
+   "unsupported": 0.043,
    "citation_validity": 1.0,
    "abstention": "18/18",
    "tried_unobserved": 0,
-   "input_tokens": 379068,
-   "output_tokens": 57255
+   "input_tokens": 287517,
+   "output_tokens": 53482
   }
  }
 }

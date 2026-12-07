@@ -37,6 +37,18 @@ class Usage:
     prompt_chars: int
 
 
+# List price in dollars per million tokens (input, output). A model missing here reports no cost.
+PRICES = {"claude-opus-5-5": (4, 20)}
+
+
+def cost(usage: list[dict]) -> float | None:
+    """Dollars at list price for these calls; None if any model's price is unknown."""
+    if any(u["model"] not in PRICES for u in usage):
+        return None
+    return round(sum(u["input_tokens"] * PRICES[u["model"]][0]
+                     + u["output_tokens"] * PRICES[u["model"]][1] for u in usage) / 1e6, 4)  # fmt: skip
+
+
 class Reasoner(Protocol):
     def structured(self, system: str, user: str, schema: dict) -> tuple[dict, Usage]: ...
 

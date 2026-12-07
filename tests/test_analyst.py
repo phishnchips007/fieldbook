@@ -113,3 +113,17 @@ def test_a_recommendation_for_an_unobserved_service_is_sent_back_for_repair(scan
     report, model = run(scan, [rec], [unknown])
     assert "could not be observed" in model.prompts[1]
     assert [(c["kind"], c["status"]) for c in report["claims"]] == [("uncertainty", "accepted")]
+
+
+def test_the_trace_records_every_step_live_and_never_the_prompt(scan):
+    items = prioritize(scan, load_assets("lab/assets.yaml"))
+    bad = claim("payments-api negotiated X448.", "fact")
+    seen = []
+    report = analyse(scan, items, lambda q: [PASSAGE], Scripted([bad], [bad]), emit=seen.append)
+    assert [s["step"] for s in seen] == ["retrieve", "write", "repair", "report"]
+    assert seen == report["trace"]  # what the live view showed is what was saved
+    retrieve, write, repair, done = seen
+    assert retrieve["searches"][0]["passages"][0]["id"] == "openssl#1"
+    assert write["rejected"][0]["problems"] and write["input_tokens"] == 10
+    assert repair["asked"] == 1 and repair["accepted"] == 0 and done["rejected"] == 1
+    assert "prompt" not in str(seen).replace("prompt_sha256", "").replace("prompt_chars", "")
