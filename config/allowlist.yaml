@@ -1,0 +1,12 @@
+# The ONLY targets QuantumShield may probe. Read at startup; the API and UI cannot change it.
+# Every name is resolved once and must land inside allowed_cidrs, or the target is refused.
+allowed_cidrs: [172.30.0.0/24]
+targets:
+  - {name: edge-gateway,   port: 443,  protocol: tls, zone: public}
+  - {name: payments-api,   port: 443,  protocol: tls, zone: public}
+  - {name: auth-service,   port: 8443, protocol: tls, zone: internal}
+  - {name: internal-api,   port: 8443, protocol: tls, zone: internal}
+  - {name: legacy-reports, port: 8443, protocol: tls, zone: internal}
+  - {name: ledger-db,      port: 5432, protocol: tls, zone: internal}
+  - {name: bastion,        port: 22,   protocol: ssh, zone: public}
+  - {name: old-bastion,    port: 22,   protocol: ssh, zone: internal}

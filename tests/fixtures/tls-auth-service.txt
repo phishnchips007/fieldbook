@@ -1,0 +1,92 @@
+Connecting to 172.30.0.3
+CONNECTED(00000003)
+depth=1 O=QuantumShield Lab, CN=QuantumShield Lab Test CA
+verify return:1
+depth=0 O=QuantumShield Lab, CN=auth-service
+verify return:1
+---
+Certificate chain
+ 0 s:O=QuantumShield Lab, CN=auth-service
+   i:O=QuantumShield Lab, CN=QuantumShield Lab Test CA
+   a:PKEY: RSA, 3072 (bit); sigalg: sha256WithRSAEncryption
+   v:NotBefore: Dec  7 01:40:08 2026 GMT; NotAfter: Mar  7 01:40:08 2027 GMT
+-----BEGIN CERTIFICATE-----
+MIIE8TCCAtmgAwIBAgIUUaXz37+RbLcJZ/ujgVo9a96YQGgwDQYJKoZIhvcNAQEL
+BQAwQDEaMBgGA1UECgwRUXVhbnR1bVNoaWVsZCBMYWIxIjAgBgNVBAMMGVF1YW50
+dW1TaGllbGQgTGFiIFRlc3QgQ0EwHhcNMjYxMjA3MDE0MDA4WhcNMjcwMzA3MDE0
+MDA4WjAzMRowGAYDVQQKDBFRdWFudHVtU2hpZWxkIExhYjEVMBMGA1UEAwwMYXV0
+aC1zZXJ2aWNlMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAriqdtomO
+owTBgQ5iMTZIG+hG1Ey5HPXhaL7DQTa25Y2+SV4+W7HV8tECmlSw/mSIvgCEDKtQ
+NbXVW9GEVa4I3g/cO1nDREmZ7R9i0nnB/6StjQLRNSZvBK0hA5f9YKlqJCxYQKAs
+UgOIslPtnp2HZQ3CM2I82MpfA1K7N1fiMMS0C/RJ8myAm0VLeAwH5nGWr8UqDI7g
+2zCrC3LZs3BCSXy1GaIAJdkWGO+ekvbqGwRffYNmIffIbL9kuIbREh8n3Rx0xNk0
+8VJVQGZ7zuFBKuqf/QDsalUF9vI88R4uXpBWsrWygYDFSVcBj2WmyrDMcKBAxTH7
+f+Ouesk3ntrH25QTFLYcAtYotOn0n5vGzs9uuh3OMRuvgH/cXLHQCQyw4Ft4oEhu
+RsVR9Ofm/C5Bvsm1FhrV3ZE21YGEZYJ/UKytAOJZkCkEdoVUfEAoVD9y2c7G+3Z+
+0j94rmcRZu34rYzpv3oosnEWnQ7nsYmUsjzYekZNFYjO8IdIkqu4w5/HAgMBAAGj
+cDBuMBcGA1UdEQQQMA6CDGF1dGgtc2VydmljZTATBgNVHSUEDDAKBggrBgEFBQcD
+ATAdBgNVHQ4EFgQUWBmJpEJ9DAnMWkkfr6dYv0QgXzwwHwYDVR0jBBgwFoAUuA9X
+18Vh6YoPRfxbRZAQgwZ1a5owDQYJKoZIhvcNAQELBQADggIBACabVvPSPOC4j+Ih
+E/aWRYsDaw2GJPxFXhGFuJDj1hGpJsH07j7tDZ1dsQimBKfrY/vKunkuU3BqD8xh
+MbLYVvhvopxOg38IYAcXp7DuCY0D31xZ3/0tmo7Pa3JOmHVm/P2ivGLRcEAPDm7j
+o7rC+lUz458flqM8Uw+6xptV2/17uj0SopZ9VkWbaiE1yqfVeEzcBYba1ptviQ0x
+L2Ijxx3RZKAsLyHTt/DVM3emfGvf1vK8V1jTFjVTCjZZun8CnkpRhYiLKnMCFMfJ
+Vm2AgI5U1SQL/SyplitwjTsaaDtC9Y+Hfc3OtFtOU/ItpQPQLvva76OU9hh3rHWL
+kmGogVVCmKfF1+QbbL6EW6fvS0s25iYznpxh8gNJLlgN+tHdv06NhrfMDlZTGpEk
+ur5NKAjk7kihnkoXiiE/eC+y5b827DiYk8vsNg6+xVPTf9AaFrbxuwolBf2p7q0J
+euP+XV/gEQtHE87MgxdeXT4Vr4nvlSnzr1Zeb4c+8E6DYwxe65Q76807ntpKJGLS
+6R5gXvlm2GDz9a9lOkiPgYJEVGGUnI0Jk3gBLEHy/nrruLKLBeSQAFBMn5u7iIPw
+9p1a0h14O0zxz2jH8lqgaQUNV89DcSsz6h/bYwqWc7ajfNuwdEqbmUOliSMQgatQ
+BwcRzo19d7gUITdUm1chffz0o7p3
+-----END CERTIFICATE-----
+---
+Server certificate
+subject=O=QuantumShield Lab, CN=auth-service
+issuer=O=QuantumShield Lab, CN=QuantumShield Lab Test CA
+---
+No client certificate CA names sent
+Peer signing digest: SHA256
+Peer signature type: rsa_pss_rsae_sha256
+Negotiated TLS1.3 group: X25519MLKEM768
+---
+SSL handshake has read 3029 bytes and written 1609 bytes
+Verification: OK
+Verified peername: auth-service
+---
+New, TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256
+Protocol: TLSv1.3
+Server public key is 3072 bit
+This TLS version forbids renegotiation.
+No ALPN negotiated
+Early data was not sent
+Verify return code: 0 (ok)
+---
+---
+Post-Handshake New Session Ticket arrived:
+SSL-Session:
+    Protocol  : TLSv1.3
+    Cipher    : TLS_AES_128_GCM_SHA256
+    Session-ID: E547679FB043730FF2623D4CAC92D9A3D41FACED130332AA1D8BE188C9FB94D1
+    Session-ID-ctx: 
+    Resumption PSK: A321DAB646052B395C4A764273A6D66094F3B8EEB44092FEBCF221BE7C1D6166
+    PSK identity: None
+    PSK identity hint: None
+    SRP username: None
+    TLS session ticket lifetime hint: 604800 (seconds)
+    TLS session ticket:
+    0000 - 25 49 69 6c f7 99 05 51-21 06 bf c4 db c3 31 05   %Iil...Q!.....1.
+    0010 - 22 5e 1d 8b 30 f5 bd 2d-79 1c 10 76 17 3e 26 ca   "^..0..-y..v.>&.
+    0020 - 0e 18 74 cd 1d 27 33 76-41 ec e5 6e 80 2a 76 0a   ..t..'3vA..n.*v.
+    0030 - 63 6c 69 e0 01 bb 52 a9-d4 fd b4 11 cb 15 91 e7   cli...R.........
+    0040 - 28 d7 33 06 ce 22 e9 46-09 b2 1a b3 c1 5c d8 ad   (.3..".F.....\..
+    0050 - 8e ab 3d 22 dc 39 73 41-34 2d 61 51 45 45 41 d6   ..=".9sA4-aQEEA.
+    0060 - 6d ea 34 54 1f 23 65 22-9a                        m.4T.#e".
+
+    Start Time: 1796607637DONE
+
+    Timeout   : 7200 (sec)
+    Verify return code: 0 (ok)
+    Extended master secret: no
+    Max Early Data: 0
+---
+read R BLOCK

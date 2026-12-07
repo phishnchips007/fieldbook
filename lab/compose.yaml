@@ -1,0 +1,58 @@
+# QuantumShield demonstration lab. Everything stays on one private Docker network (qs-lab);
+# no ports are published to the host. Images are pinned by tag (shortcut: pin digests before release, M7).
+name: qs-lab
+
+x-tls: &tls
+  volumes: ["./pki/out:/pki:ro"]
+  networks: [lab]
+  mem_limit: 64m
+  restart: unless-stopped
+
+services:
+  edge-gateway:
+    <<: *tls
+    image: nginx:1.29-alpine
+    volumes: ["./pki/out:/pki:ro", "./nginx/edge-gateway.conf:/etc/nginx/nginx.conf:ro"]
+  payments-api:
+    <<: *tls
+    image: nginx:1.29-alpine
+    volumes: ["./pki/out:/pki:ro", "./nginx/payments-api.conf:/etc/nginx/nginx.conf:ro"]
+  internal-api:
+    <<: *tls
+    image: nginx:1.29-alpine
+    volumes: ["./pki/out:/pki:ro", "./nginx/internal-api.conf:/etc/nginx/nginx.conf:ro"]
+  auth-service:
+    <<: *tls
+    build: ./auth-service
+  legacy-reports:
+    <<: *tls
+    build: ./legacy
+  bastion:
+    build: ./ssh
+    networks: [lab]
+    mem_limit: 64m
+    restart: unless-stopped
+  old-bastion:
+    build: ./ssh
+    environment: [LEGACY=1]
+    networks: [lab]
+    mem_limit: 64m
+    restart: unless-stopped
+  # ledger-db is in the allowlist but deliberately not running (unreachable-service handling).
+
+  scanner:
+    build: ./scanner
+    profiles: [tools]
+    networks: [lab]
+    mem_limit: 256m
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - "..:/app:ro"
+      - "./pki/out/ca.crt:/ca/ca.crt:ro"
+      - "../scans:/app/scans"
+
+networks:
+  lab:
+    ipam:
+      config: [{subnet: 172.30.0.0/24}]

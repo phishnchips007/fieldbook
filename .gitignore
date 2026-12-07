@@ -1,0 +1,12 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+node_modules/
+web/dist/
+# test-only lab keys and certificates are generated locally, never committed
+lab/pki/out/
+scans/

@@ -1,0 +1,53 @@
+# Ground truth for the discovery eval, written from the lab configs (not from scan output).
+# A field is {algorithm, class}; omit algorithm when any value is fine. supported: exact or includes.
+targets:
+  edge-gateway:      # nginx ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1, ECDSA P-256 cert
+    key_exchange:   {algorithm: X25519MLKEM768, class: hybrid-pq}
+    server_auth:    {algorithm: ecdsa_secp256r1_sha256, class: quantum-vulnerable}
+    cert_key:       {algorithm: ECDSA-P-256, class: quantum-vulnerable}
+    cert_signature: {algorithm: sha256WithRSAEncryption, class: quantum-vulnerable}  # signed by RSA lab CA
+    symmetric:      {class: symmetric-review}
+    supported:      {exact: [X25519MLKEM768, X25519, P-256]}
+  payments-api:      # ssl_ecdh_curve X25519:prime256v1, RSA-2048 cert
+    key_exchange:   {algorithm: X25519, class: quantum-vulnerable}
+    server_auth:    {algorithm: rsa_pss_rsae_sha256, class: quantum-vulnerable}
+    cert_key:       {algorithm: RSA-2048, class: quantum-vulnerable}
+    cert_signature: {algorithm: sha256WithRSAEncryption, class: quantum-vulnerable}
+    symmetric:      {class: symmetric-review}
+    supported:      {exact: [X25519, P-256]}
+  auth-service:      # Go crypto/tls defaults, RSA-3072 cert
+    key_exchange:   {algorithm: X25519MLKEM768, class: hybrid-pq}
+    server_auth:    {algorithm: rsa_pss_rsae_sha256, class: quantum-vulnerable}
+    cert_key:       {algorithm: RSA-3072, class: quantum-vulnerable}
+    cert_signature: {algorithm: sha256WithRSAEncryption, class: quantum-vulnerable}
+    symmetric:      {class: symmetric-review}
+    supported:      {includes: [X25519MLKEM768, X25519]}   # exact list depends on the Go version
+  internal-api:      # TLS 1.2 only, prime256v1
+    key_exchange:   {algorithm: P-256, class: quantum-vulnerable}
+    server_auth:    {algorithm: rsa_pss_rsae_sha256, class: quantum-vulnerable}
+    cert_key:       {algorithm: RSA-2048, class: quantum-vulnerable}
+    cert_signature: {algorithm: sha256WithRSAEncryption, class: quantum-vulnerable}
+    symmetric:      {class: symmetric-review}
+    supported:      {exact: [P-256]}
+  legacy-reports:    # TLS 1.0 only at security level 0
+    key_exchange:   {class: unsupported}
+    server_auth:    {class: unsupported}
+    cert_key:       {class: unsupported}
+    cert_signature: {class: unsupported}
+    symmetric:      {class: unsupported}
+  ledger-db:         # allowlisted but not running
+    key_exchange:   {class: unknown}
+    server_auth:    {class: unknown}
+    cert_key:       {class: unknown}
+    cert_signature: {class: unknown}
+    symmetric:      {class: unknown}
+  bastion:           # OpenSSH 10.0 defaults, ed25519 host key
+    key_exchange:   {algorithm: mlkem768x25519-sha256, class: hybrid-pq}
+    host_key:       {algorithm: ssh-ed25519, class: quantum-vulnerable}
+    symmetric:      {class: symmetric-review}
+    supported:      {includes: [mlkem768x25519-sha256, curve25519-sha256]}
+  old-bastion:       # KexAlgorithms curve25519-sha256,ecdh-sha2-nistp256; RSA host key
+    key_exchange:   {algorithm: curve25519-sha256, class: quantum-vulnerable}
+    host_key:       {algorithm: rsa-sha2-512, class: quantum-vulnerable}
+    symmetric:      {class: symmetric-review}
+    supported:      {exact: [curve25519-sha256, ecdh-sha2-nistp256]}

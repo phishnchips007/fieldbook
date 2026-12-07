@@ -1,0 +1,133 @@
+Connecting to 172.30.0.5
+CONNECTED(00000003)
+depth=1 O=QuantumShield Lab, CN=QuantumShield Lab Test CA
+verify return:1
+depth=0 O=QuantumShield Lab, CN=payments-api
+verify return:1
+---
+Certificate chain
+ 0 s:O=QuantumShield Lab, CN=payments-api
+   i:O=QuantumShield Lab, CN=QuantumShield Lab Test CA
+   a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+   v:NotBefore: Dec  7 01:40:08 2026 GMT; NotAfter: Mar  7 01:40:08 2027 GMT
+-----BEGIN CERTIFICATE-----
+MIIEcTCCAlmgAwIBAgIUUaXz37+RbLcJZ/ujgVo9a96YQGcwDQYJKoZIhvcNAQEL
+BQAwQDEaMBgGA1UECgwRUXVhbnR1bVNoaWVsZCBMYWIxIjAgBgNVBAMMGVF1YW50
+dW1TaGllbGQgTGFiIFRlc3QgQ0EwHhcNMjYxMjA3MDE0MDA4WhcNMjcwMzA3MDE0
+MDA4WjAzMRowGAYDVQQKDBFRdWFudHVtU2hpZWxkIExhYjEVMBMGA1UEAwwMcGF5
+bWVudHMtYXBpMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA+LsnGJFf
+5CwnOafaYlnat71kAs3VEUndRiWdI/ICnvti3JcS2qvEkLWtTPcQunmel5suj7D9
+fc6d1OzGSqRRhelaBM0Y5NVW0sIqELhE5DJUQphS/IS23/rBUiJoNT37dLzFdeZ/
+WB8C1D+naSf0HA5NTJmKJ5ArWvlwt6vpJsrXkYVnIlR5DfAXuRyB1cKK1tKMVl8k
+fqw9NEuiJL9Rxs7ij1FKlud99NAMhO7kGFJ6nxG6IY40DrDgYnEIoFK4qsVk5/Z3
+5QgJWu2ucDBH/3FGOzffu6pMATVnhXsltnys/x16cQfBainU+BJTy8iWXzaH+/D2
+Z0hH0c4F1gtBmwIDAQABo3AwbjAXBgNVHREEEDAOggxwYXltZW50cy1hcGkwEwYD
+VR0lBAwwCgYIKwYBBQUHAwEwHQYDVR0OBBYEFKAHf39n9aY/jPeAuXUnsmNoSb47
+MB8GA1UdIwQYMBaAFLgPV9fFYemKD0X8W0WQEIMGdWuaMA0GCSqGSIb3DQEBCwUA
+A4ICAQB6kjsDzgcJ1lgwG7XyAXdEzz2f1fnMffS7Y07kjViFyfqpHf7I8Kx6nxAX
+PWbOnax8+SYp90IJq9Ie6zW6h73M5T4dNZ67n0LfygtRSb5asMDEC5LaQ/jbz2ws
+JA4qQxfPX1VDSuL/xyTW8SVy1cyYIkN3PXZbTr0RhrQ7/hriIfQq1SuMzSoQVpFZ
+Mh1gZqJDBEr7djMSDYqO1aD7ww540GDKFxSkvJzencRd/+kN6qUBnrF8pyTc7bFc
+IuNZdj+32Q6Y33OKkV6CWDyoaY+S5yfVTj7NOu8SfmM0/cSZtZXYcuMoFI8xd9XY
+JpT5uioLY+j4wbkz20H59IsSjqpv3kbCoOPNxS9s3hJn2iujakIjzYcb55SWTJkb
+60hKSE9KSUoPBOHdpKCrPurt/fVE6YS60Rjv8GXoG4vWL17jCQAPPsWAWFJpRAHG
+PgctpZlx+uuYQ777WNSLTdBb0QMJoSPty2wNnAcCrmPgUJarxCnZiyjD83cUfw2+
+FAHGwTE8iRvIYHdUwHWNxe8MA0olzZH7aVq7tuyQmD3d/JIe5lVWwtyzgBgApZos
+s2uCywLE12mX6JfH7ZiSiQYYJvujOK3O3DaEQKO5/hn9swtwQrJuN3j3MNcrfQPK
+OndRJGfeR+w4xDWeKmbK4R0bxM+jpoJgHwZRmDvCj/37wqelfg==
+-----END CERTIFICATE-----
+---
+Server certificate
+subject=O=QuantumShield Lab, CN=payments-api
+issuer=O=QuantumShield Lab, CN=QuantumShield Lab Test CA
+---
+No client certificate CA names sent
+Peer signing digest: SHA256
+Peer signature type: rsa_pss_rsae_sha256
+Peer Temp Key: X25519, 253 bits
+---
+SSL handshake has read 1701 bytes and written 1625 bytes
+Verification: OK
+Verified peername: payments-api
+---
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+Protocol: TLSv1.3
+Server public key is 2048 bit
+This TLS version forbids renegotiation.
+No ALPN negotiated
+Early data was not sent
+Verify return code: 0 (ok)
+---
+---
+Post-Handshake New Session Ticket arrived:
+SSL-Session:
+    Protocol  : TLSv1.3
+    Cipher    : TLS_AES_256_GCM_SHA384
+    Session-ID: 19B5BB5944F40B2C846A3149CE49A4CE93A7BB577069DC8524A3F1FFCA4AB2F1
+    Session-ID-ctx: 
+    Resumption PSK: BD357831C22EBF1683808CB3D8453DEC736AF11D2FD9F1FFD70C041947A26B82827596A27D004843A1A5EB16856F7169
+    PSK identity: None
+    PSK identity hint: None
+    SRP username: None
+    TLS session ticket lifetime hint: 300 (seconds)
+    TLS session ticket:
+    0000 - cb e9 16 c2 73 ea ac f5-de 84 d7 c6 a9 cf e8 a0   ....s...........
+    0010 - a5 5f de 55 6a fd 39 ef-62 5f 3f e3 fa 4b 6c 99   ._.Uj.9.b_?..Kl.
+    0020 - 26 e1 e9 b3 99 f3 e4 0d-d7 d6 fe b8 4c 68 a3 8e   &...........Lh..
+    0030 - ec 40 4d b5 1e 98 a1 b9-13 de 1c df bf 79 6d 0f   .@M..........ym.
+    0040 - db 89 a5 68 39 8f c3 fe-1a 7d 90 e9 b3 52 b2 6e   ...h9....}...R.n
+    0050 - 63 21 eb 25 6f 1e 9d 36-1f 05 24 04 9e 36 e0 c7   c!.%o..6..$..6..
+    0060 - 84 67 06 09 6f 65 f1 38-c7 46 83 00 4f 07 a2 78   .g..oe.8.F..O..x
+    0070 - 9d 3a e9 a8 f2 c6 27 59-d9 37 17 59 06 15 cb ef   .:....'Y.7.Y....
+    0080 - 4d 76 9f ea 39 61 1e 5d-e4 5f 20 84 18 fa f1 02   Mv..9a.]._ .....
+    0090 - ca 67 ad 9f 26 86 87 2f-e1 e3 9b 16 56 0b c4 2d   .g..&../....V..-
+    00a0 - fe c5 08 dd 61 b5 c9 8a-58 4f fd 4c 83 18 9c 34   ....a...XO.L...4
+    00b0 - c8 74 9b a7 44 84 02 f3-17 94 a6 2c 3d cb 8f e8   .t..D......,=...
+    00c0 - 30 0b e7 fe 4b 19 23 35-5a d4 35 f1 5b 6f b4 a6   0...K.#5Z.5.[o..
+    00d0 - d3 c3 e8 c9 41 d3 b0 22-cd ae d4 5c 59 73 bb 7f   ....A.."...\Ys..
+    00e0 - 17 ea f4 90 0e 2b fa ee-f1 e2 88 9f fe ba a7 15   .....+..........
+
+    Start Time: 1796607637
+    Timeout   : 7200 (sec)
+    Verify return code: 0 (ok)
+    Extended master secret: no
+    Max Early Data: 0
+---
+read R BLOCK
+---
+Post-Handshake New Session Ticket arrived:
+SSL-Session:
+    Protocol  : TLSv1.3
+    Cipher    : TLS_AES_256_GCM_SHA384
+    Session-ID: A75BA564F7A8EE9C0860E54068E548C4AF49CFA63373B370388142CB80C36F12
+    Session-ID-ctx: 
+    Resumption PSK: 92913D2F410288B9FFC09F20EF808715024451B33A7884F2C9918D927FD55245A530E671E51EEE9D927D0F8470EA2F3A
+    PSK identity: None
+    PSK identity hint: None
+    SRP username: None
+    TLS session ticket lifetime hint: 300 (seconds)
+    TLS session ticket:
+    0000 - cb e9 16 c2 73 ea ac f5-de 84 d7 c6 a9 cf e8 a0   ....s...........
+    0010 - a0 0c 0b 2d 32 2e 52 30-cf 69 8b b8 3a af 31 2d   ...-2.R0.i..:.1-
+    0020 - 2d 8d 8b c0 94 6c 77 d3-07 83 de 04 8a ae 6f de   -....lw.......o.
+    0030 - dc 12 b3 92 11 84 73 47-be 06 2e 39 70 92 26 dc   ......sG...9p.&.
+    0040 - 10 df f7 48 e6 66 22 52-00 64 0b 1a 3e 17 b5 c9   ...H.f"R.d..>...
+    0050 - 97 db 0f 3a d6 57 0a 8c-8c 4b a6 21 ac bc ee 6d   ...:.W...K.!...m
+    0060 - 72 4c e6 d7 61 a0 c1 32-43 a7 50 f8 36 a2 30 5c   rL..a..2C.P.6.0\
+    0070 - e3 be 5c 15 9e 7f 88 6d-54 25 17 58 28 11 bd 6c   ..\....mT%.X(..l
+    0080 - 46 3b 57 83 31 27 da 60-ab aa b7 1f 5c 65 ae 66   F;W.1'.`....\e.f
+    0090 - af fe 75 86 1b 8c 60 ba-dd 98 86 10 2b 09 a2 ff   ..u...`.....+...
+DONE
+    00a0 - a6 b1 27 d9 63 d3 24 c9-72 ac 9b 9b 8d c1 a2 da   ..'.c.$.r.......
+    00b0 - 7a 3b 3c 9c 25 f7 1a b8-4d df e5 af 62 6d 81 3a   z;<.%...M...bm.:
+    00c0 - 27 eb 2e 37 ad cc 67 25-b1 5e e0 ab b3 7f 1d cd   '..7..g%.^......
+    00d0 - b1 5a 57 d9 4e ca c9 b0-dd 8b 0a c3 6e 38 09 b8   .ZW.N.......n8..
+    00e0 - 20 af 98 47 2e c5 39 db-89 10 d0 59 13 e4 16 34    ..G..9....Y...4
+
+    Start Time: 1796607637
+    Timeout   : 7200 (sec)
+    Verify return code: 0 (ok)
+    Extended master secret: no
+    Max Early Data: 0
+---
+read R BLOCK
