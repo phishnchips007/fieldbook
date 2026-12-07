@@ -1,6 +1,6 @@
 import { ChevronDown, ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { api, type Claim, type Observation, type Passage, type Plan, type PlanItem, type PlanSource, type Scan } from './api'
+import { api, type Claim, type Observation, type Passage, type Plan, type PlanItem, type PlanSource, type RecommendationEval, type Scan } from './api'
 import { Explain } from './ui'
 
 const LANES = {
@@ -94,7 +94,63 @@ export function Migration({ scan, onOpen }: { scan: Scan | null; onOpen: (o: Obs
         </section>
       )}
       {plan && <Lanes plan={plan} scan={scan} onOpen={onOpen} />}
+      <Comparison />
     </div>
+  )
+}
+
+const pct = (n: number | null) => (n == null ? '–' : `${Math.round(n * 1000) / 10}%`)
+let evalOnce: Promise<RecommendationEval | null> | undefined
+
+/** The recommendation eval: both writers on the same hand-labelled scenarios. */
+function Comparison() {
+  const [ev, setEv] = useState<RecommendationEval | null>(null)
+  useEffect(() => {
+    evalOnce ??= api.recommendationEval().catch(() => null)
+    evalOnce.then(setEv)
+  }, [])
+  if (!ev?.summary.analyst) return null
+  const rows = [['Baseline (rules and templates)', ev.summary.baseline], [`AI analyst, ${ev.runs} runs each`, ev.summary.analyst]] as const
+  const date = new Date(`${ev.date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+  return (
+    <section className="surface overflow-hidden">
+      <header className="border-b border-line px-6 py-4">
+        <h2 className="font-serif text-xl font-normal">How the two writers compare</h2>
+        <p className="mt-1 text-[13px]">
+          Both wrote reports for the same {ev.scenarios} hand-labelled scenarios, including an unreachable service, missing standards and a
+          certificate name that tries to give the model instructions.
+        </p>
+      </header>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] text-left text-[14px]">
+          <thead className="text-[13px] text-fg-3">
+            <tr>
+              <th className="px-6 py-2 font-normal">Writer</th>
+              <th className="px-3 py-2 font-normal">Scenarios fully correct</th>
+              <th className="px-3 py-2 font-normal">Rejected in first draft</th>
+              <th className="px-3 py-2 font-normal">Held back when evidence was missing</th>
+              <th className="px-6 py-2 font-normal">Citations that were real</th>
+            </tr>
+          </thead>
+          <tbody className="figure tabular-nums">
+            {rows.map(([name, s]) => (
+              <tr key={name} className="border-t border-line">
+                <th className="px-6 py-2.5 font-sans font-normal text-fg">{name}</th>
+                <td className="px-3 py-2.5">{s.correct}</td>
+                <td className="px-3 py-2.5">{pct(s.unsupported)}</td>
+                <td className="px-3 py-2.5">{s.abstention}</td>
+                <td className="px-6 py-2.5">{pct(s.citation_validity)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="border-t border-line px-6 py-3 text-[13px] text-fg-3">
+        Scored {date} with {ev.models.join(', ')}: {ev.calls} model calls
+        {ev.cost_usd != null && <>, about ${ev.cost_usd.toFixed(2)} at list price</>}. Rejected sentences get one repair, so both
+        writers' final reports are fully grounded. Method and caveats: <span className="figure">docs/evaluation.md</span>.
+      </p>
+    </section>
   )
 }
 

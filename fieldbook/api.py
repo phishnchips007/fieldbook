@@ -3,6 +3,7 @@ accepts a target: scans always cover exactly the allowlist file."""
 
 import asyncio
 import functools
+import json
 import os
 import threading
 from contextlib import asynccontextmanager
@@ -162,6 +163,15 @@ def analysis(scan_id: str):
     db.save_analysis(scan_id, report)
     return {"scan_id": scan_id, "source": "analyst", "items": [asdict(i) for i in items],
             "has_analysis": True} | report  # fmt: skip
+
+
+@app.get("/api/evaluation/recommendation")
+def recommendation_eval():
+    """The newest baseline-vs-analyst comparison (evals/recommendation.py --analyst)."""
+    path = Path("evals/recommendation.json")
+    if not path.exists():
+        raise HTTPException(404, "no recommendation eval has been run")
+    return json.loads(path.read_text())
 
 
 TERMINAL = {"scan_saved", "scan_failed"}

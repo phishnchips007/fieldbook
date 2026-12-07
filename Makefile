@@ -1,4 +1,4 @@
-.PHONY: pki pki-clean web up down scan eval knowledge
+.PHONY: pki pki-clean web up down scan eval eval-recommendation knowledge
 DC = docker compose
 
 pki:        ## generate test-only lab certificates (git-ignored)
@@ -16,6 +16,10 @@ scan:       ## scan every allowlisted target; writes scans/<id>.json and scans/l
 	$(DC) run --rm --build scanner scan
 eval:       ## compare the latest scan with the lab's ground truth
 	uv run python -m evals.discovery scans/latest.json
+# Baseline vs AI analyst (evals/recommendation.py), in the API container so it uses the app's own
+# database search. ARGS="--analyst --runs 3" replays saved answers; adding --live makes paid calls.
+eval-recommendation:
+	$(DC) run --rm -v "$(CURDIR)/evals:/app/evals" api python -m evals.recommendation $(ARGS)
 
 # Download the standards corpus (fieldbook/knowledge/sources.yaml) into knowledge/cache/ and split it
 # into passages. Reuses files already downloaded; add ARGS=--refresh to fetch them again.

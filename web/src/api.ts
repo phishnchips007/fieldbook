@@ -88,6 +88,17 @@ export type Plan = {
 
 export type ScanEvent = { seq: number; ts: string; kind: string; target: string | null; data: Record<string, unknown> }
 
+type EvalSummary = { correct: string; grounding: number | null; unsupported: number | null; citation_validity: number | null; abstention: string }
+export type RecommendationEval = {
+  date: string
+  scenarios: number
+  runs: number
+  models: string[]
+  calls: number
+  cost_usd: number | null
+  summary: { baseline: EvalSummary; analyst?: EvalSummary }
+}
+
 async function get<T>(path: string): Promise<T | null> {
   const r = await fetch(path)
   if (r.status === 404) return null
@@ -105,6 +116,7 @@ export const api = {
     if (!r.ok) throw new Error(body.detail ?? `the analyst failed (${r.status})`)
     return body
   },
+  recommendationEval: () => get<RecommendationEval>('/api/evaluation/recommendation'),
   rules: () => get<Rule[]>('/api/rules').then((r) => r ?? []),
   evidence: (scanId: string, id: string) => get<Evidence>(`/api/scans/${scanId}/evidence/${encodeURIComponent(id)}`),
   async startScan(): Promise<string> {
