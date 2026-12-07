@@ -94,7 +94,8 @@ export function App() {
   const run = async () => {
     setError(null)
     try {
-      const id = await api.startScan()
+      const id = REPLAY ? scan!.id : await api.startScan()
+      if (REPLAY) location.hash = '#/overview'
       setLive(startLive(id))
       api.follow(id, (e) => setLive((l) => (l ? apply(l, e) : l)), () => void load())
     } catch (e) {
@@ -127,7 +128,9 @@ export function App() {
         {REPLAY ? (
           <p className="ml-auto text-right text-xs text-fg-3">
             <span className="block text-sm text-fg">Recorded run{scan && ` · ${new Date(scan.started_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`}</span>
-            Read-only: run it locally to survey
+            <button onClick={run} disabled={running} className="underline underline-offset-4 hover:text-fg disabled:no-underline">
+              {running ? 'Replaying the survey…' : 'Replay the survey'}
+            </button>
           </p>
         ) : (
         <button

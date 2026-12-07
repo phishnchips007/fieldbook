@@ -43,6 +43,18 @@ export function Lab() {
     })
   }, [running, change?.id, change?.rollback])
 
+  // Replay build: play the recorded change back, then its rollback if there was one.
+  const [playing, setPlaying] = useState(false)
+  useEffect(() => {
+    if (!playing || !change) return
+    setSteps([])
+    const push = (s: LabStep) => setSteps((all) => [...all, s])
+    let stop = api.followLab(change.id, 'apply', push, () => {
+      stop = change.rollback ? api.followLab(change.id, 'rollback', push, () => setPlaying(false)) : (setPlaying(false), () => {})
+    })
+    return () => stop()
+  }, [playing, change])
+
   const act = async (f: () => Promise<unknown>) => {
     setError(null)
     setBusy(true)
@@ -99,8 +111,13 @@ export function Lab() {
         />
       )}
 
-      {running && <Steps steps={steps} />}
-      {change && change.state !== 'proposed' && !running && (
+      {REPLAY && change && (
+        <button onClick={() => setPlaying(true)} disabled={playing} className="rounded-[10px] bg-ink px-5 py-2 text-sm font-medium text-card disabled:opacity-60">
+          {playing ? 'Replaying the change…' : 'Replay the change'}
+        </button>
+      )}
+      {(running || playing) && <Steps steps={steps} />}
+      {change && change.state !== 'proposed' && !running && !playing && (
         <Result change={change} enabled={state.enabled} name={name} setName={setName} busy={busy} onRollback={() => act(() => api.rollback(change.id, name))} />
       )}
     </div>

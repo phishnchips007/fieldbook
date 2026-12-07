@@ -1,0 +1,1304 @@
+{
+  "components": [
+    {
+      "bom-ref": "service/auth-service",
+      "name": "auth-service",
+      "properties": [
+        {
+          "name": "fieldbook:port",
+          "value": "8443"
+        },
+        {
+          "name": "fieldbook:zone",
+          "value": "internal"
+        }
+      ],
+      "type": "application"
+    },
+    {
+      "bom-ref": "service/bastion",
+      "name": "bastion",
+      "properties": [
+        {
+          "name": "fieldbook:port",
+          "value": "22"
+        },
+        {
+          "name": "fieldbook:zone",
+          "value": "public"
+        }
+      ],
+      "type": "application"
+    },
+    {
+      "bom-ref": "service/edge-gateway",
+      "name": "edge-gateway",
+      "properties": [
+        {
+          "name": "fieldbook:port",
+          "value": "443"
+        },
+        {
+          "name": "fieldbook:zone",
+          "value": "public"
+        }
+      ],
+      "type": "application"
+    },
+    {
+      "bom-ref": "service/internal-api",
+      "name": "internal-api",
+      "properties": [
+        {
+          "name": "fieldbook:port",
+          "value": "8443"
+        },
+        {
+          "name": "fieldbook:zone",
+          "value": "internal"
+        }
+      ],
+      "type": "application"
+    },
+    {
+      "bom-ref": "service/ledger-db",
+      "name": "ledger-db",
+      "properties": [
+        {
+          "name": "fieldbook:not-observed:cert_key",
+          "value": "unknown: ledger-db did not resolve: Name does not resolve"
+        },
+        {
+          "name": "fieldbook:not-observed:cert_signature",
+          "value": "unknown: ledger-db did not resolve: Name does not resolve"
+        },
+        {
+          "name": "fieldbook:not-observed:key_exchange",
+          "value": "unknown: ledger-db did not resolve: Name does not resolve"
+        },
+        {
+          "name": "fieldbook:not-observed:server_auth",
+          "value": "unknown: ledger-db did not resolve: Name does not resolve"
+        },
+        {
+          "name": "fieldbook:not-observed:symmetric",
+          "value": "unknown: ledger-db did not resolve: Name does not resolve"
+        },
+        {
+          "name": "fieldbook:port",
+          "value": "5432"
+        },
+        {
+          "name": "fieldbook:zone",
+          "value": "internal"
+        }
+      ],
+      "type": "application"
+    },
+    {
+      "bom-ref": "service/legacy-reports",
+      "name": "legacy-reports",
+      "properties": [
+        {
+          "name": "fieldbook:not-observed:cert_key",
+          "value": "unsupported: server only offers protocol versions the scanner refuses (older than TLS 1.2)"
+        },
+        {
+          "name": "fieldbook:not-observed:cert_signature",
+          "value": "unsupported: server only offers protocol versions the scanner refuses (older than TLS 1.2)"
+        },
+        {
+          "name": "fieldbook:not-observed:key_exchange",
+          "value": "unsupported: server only offers protocol versions the scanner refuses (older than TLS 1.2)"
+        },
+        {
+          "name": "fieldbook:not-observed:server_auth",
+          "value": "unsupported: server only offers protocol versions the scanner refuses (older than TLS 1.2)"
+        },
+        {
+          "name": "fieldbook:not-observed:symmetric",
+          "value": "unsupported: server only offers protocol versions the scanner refuses (older than TLS 1.2)"
+        },
+        {
+          "name": "fieldbook:port",
+          "value": "8443"
+        },
+        {
+          "name": "fieldbook:zone",
+          "value": "internal"
+        }
+      ],
+      "type": "application"
+    },
+    {
+      "bom-ref": "service/old-bastion",
+      "name": "old-bastion",
+      "properties": [
+        {
+          "name": "fieldbook:port",
+          "value": "22"
+        },
+        {
+          "name": "fieldbook:zone",
+          "value": "internal"
+        }
+      ],
+      "type": "application"
+    },
+    {
+      "bom-ref": "service/payments-api",
+      "name": "payments-api",
+      "properties": [
+        {
+          "name": "fieldbook:port",
+          "value": "443"
+        },
+        {
+          "name": "fieldbook:zone",
+          "value": "public"
+        }
+      ],
+      "type": "application"
+    },
+    {
+      "bom-ref": "crypto/algorithm/ECDSA-P-256",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "ECDSA-P-256",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-edge-gateway-cert_key-3"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "SIG-CLASSICAL"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/P-256",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "key-agree"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "P-256",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-auth-service-key_exchange_supported-8 ob-edge-gateway-key_exchange_supported-8 ob-internal-api-key_exchange-1 ob-internal-api-key_exchange_supported-6 ob-payments-api-key_exchange_supported-7"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "KEX-CLASSICAL"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/P-384",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "key-agree"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "P-384",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-auth-service-key_exchange_supported-9"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "KEX-CLASSICAL"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/P-521",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "key-agree"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "P-521",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-auth-service-key_exchange_supported-10"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "KEX-CLASSICAL"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/RSA-2048",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "RSA-2048",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-internal-api-cert_key-3 ob-payments-api-cert_key-3"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "SIG-CLASSICAL"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/RSA-3072",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "RSA-3072",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-auth-service-cert_key-3"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "SIG-CLASSICAL"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/protocol/bastion",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "cryptoRefArray": [
+            "crypto/algorithm/chacha20-poly1305@openssh.com",
+            "crypto/algorithm/curve25519-sha256",
+            "crypto/algorithm/curve25519-sha256@libssh.org",
+            "crypto/algorithm/ecdh-sha2-nistp256",
+            "crypto/algorithm/ecdh-sha2-nistp384",
+            "crypto/algorithm/ecdh-sha2-nistp521",
+            "crypto/algorithm/mlkem768x25519-sha256",
+            "crypto/algorithm/sntrup761x25519-sha512",
+            "crypto/algorithm/sntrup761x25519-sha512@openssh.com",
+            "crypto/algorithm/ssh-ed25519"
+          ],
+          "type": "ssh"
+        }
+      },
+      "name": "SSH on bastion",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/protocol/old-bastion",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "cryptoRefArray": [
+            "crypto/algorithm/chacha20-poly1305@openssh.com",
+            "crypto/algorithm/curve25519-sha256",
+            "crypto/algorithm/ecdh-sha2-nistp256",
+            "crypto/algorithm/rsa-sha2-512"
+          ],
+          "type": "ssh"
+        }
+      },
+      "name": "SSH on old-bastion",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/protocol/auth-service",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "cipherSuites": [
+            {
+              "name": "TLS_AES_128_GCM_SHA256"
+            }
+          ],
+          "cryptoRefArray": [
+            "crypto/algorithm/P-256",
+            "crypto/algorithm/P-384",
+            "crypto/algorithm/P-521",
+            "crypto/algorithm/RSA-3072",
+            "crypto/algorithm/X25519",
+            "crypto/algorithm/X25519MLKEM768",
+            "crypto/algorithm/ecdsa-with-SHA384",
+            "crypto/algorithm/rsa_pss_rsae_sha256"
+          ],
+          "type": "tls",
+          "version": "1.3"
+        }
+      },
+      "name": "TLS on auth-service",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/protocol/edge-gateway",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "cipherSuites": [
+            {
+              "name": "TLS_AES_256_GCM_SHA384"
+            }
+          ],
+          "cryptoRefArray": [
+            "crypto/algorithm/ECDSA-P-256",
+            "crypto/algorithm/P-256",
+            "crypto/algorithm/X25519",
+            "crypto/algorithm/X25519MLKEM768",
+            "crypto/algorithm/ecdsa_secp256r1_sha256",
+            "crypto/algorithm/sha384WithRSAEncryption"
+          ],
+          "type": "tls",
+          "version": "1.3"
+        }
+      },
+      "name": "TLS on edge-gateway",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/protocol/internal-api",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "cipherSuites": [
+            {
+              "name": "ECDHE-RSA-AES256-GCM-SHA384"
+            }
+          ],
+          "cryptoRefArray": [
+            "crypto/algorithm/P-256",
+            "crypto/algorithm/RSA-2048",
+            "crypto/algorithm/ecdsa-with-SHA384",
+            "crypto/algorithm/rsa_pss_rsae_sha256"
+          ],
+          "type": "tls",
+          "version": "1.2"
+        }
+      },
+      "name": "TLS on internal-api",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/protocol/payments-api",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "cipherSuites": [
+            {
+              "name": "TLS_AES_256_GCM_SHA384"
+            }
+          ],
+          "cryptoRefArray": [
+            "crypto/algorithm/P-256",
+            "crypto/algorithm/RSA-2048",
+            "crypto/algorithm/X25519",
+            "crypto/algorithm/rsa_pss_rsae_sha256",
+            "crypto/algorithm/sha384WithRSAEncryption"
+          ],
+          "type": "tls",
+          "version": "1.3"
+        }
+      },
+      "name": "TLS on payments-api",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/X25519",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "key-agree"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "X25519",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-auth-service-key_exchange_supported-7 ob-edge-gateway-key_exchange_supported-7 ob-payments-api-key_exchange-1 ob-payments-api-key_exchange_supported-6"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "KEX-CLASSICAL"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/X25519MLKEM768",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "decapsulate",
+            "encapsulate"
+          ],
+          "primitive": "kem"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "X25519MLKEM768",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "hybrid-pq"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-auth-service-key_exchange-1 ob-auth-service-key_exchange_supported-6 ob-edge-gateway-key_exchange-1 ob-edge-gateway-key_exchange_supported-6"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "KEX-HYBRID-NIST"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/certificate/auth-service",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "issuerName": "Fieldbook Lab Internal CA",
+          "notValidAfter": "2027-03-07T06:14:41+00:00",
+          "notValidBefore": "2026-12-07T06:14:41+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm/ecdsa-with-SHA384",
+          "subjectName": "auth-service",
+          "subjectPublicKeyRef": "crypto/algorithm/RSA-3072"
+        }
+      },
+      "name": "certificate of auth-service (auth-service)",
+      "properties": [
+        {
+          "name": "fieldbook:evidence",
+          "value": "ev-auth-service-tls-default-008ccb74"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/certificate/edge-gateway",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "issuerName": "Fieldbook Lab Public CA",
+          "notValidAfter": "2027-03-07T06:14:41+00:00",
+          "notValidBefore": "2026-12-07T06:14:41+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm/sha384WithRSAEncryption",
+          "subjectName": "edge-gateway",
+          "subjectPublicKeyRef": "crypto/algorithm/ECDSA-P-256"
+        }
+      },
+      "name": "certificate of edge-gateway (edge-gateway)",
+      "properties": [
+        {
+          "name": "fieldbook:evidence",
+          "value": "ev-edge-gateway-tls-default-706b8981"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/certificate/internal-api",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "issuerName": "Fieldbook Lab Internal CA",
+          "notValidAfter": "2027-03-07T06:14:41+00:00",
+          "notValidBefore": "2026-12-07T06:14:41+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm/ecdsa-with-SHA384",
+          "subjectName": "internal-api",
+          "subjectPublicKeyRef": "crypto/algorithm/RSA-2048"
+        }
+      },
+      "name": "certificate of internal-api (internal-api)",
+      "properties": [
+        {
+          "name": "fieldbook:evidence",
+          "value": "ev-internal-api-tls-default-f85ad8b4"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/certificate/payments-api",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "issuerName": "Fieldbook Lab Public CA",
+          "notValidAfter": "2027-03-07T06:14:41+00:00",
+          "notValidBefore": "2026-12-07T06:14:41+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm/sha384WithRSAEncryption",
+          "subjectName": "payments-api",
+          "subjectPublicKeyRef": "crypto/algorithm/RSA-2048"
+        }
+      },
+      "name": "certificate of payments-api (payments-api)",
+      "properties": [
+        {
+          "name": "fieldbook:evidence",
+          "value": "ev-payments-api-tls-default-a1b48bda"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/chacha20-poly1305@openssh.com",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "primitive": "ae"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "chacha20-poly1305@openssh.com",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "symmetric-review"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-bastion-symmetric-11 ob-old-bastion-symmetric-5"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "SYM-1"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/curve25519-sha256",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "key-agree"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "curve25519-sha256",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-bastion-key_exchange_supported-5 ob-old-bastion-key_exchange-1 ob-old-bastion-key_exchange_supported-2"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "KEX-CLASSICAL"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/curve25519-sha256@libssh.org",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "key-agree"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "curve25519-sha256@libssh.org",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-bastion-key_exchange_supported-6"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "KEX-CLASSICAL"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/ecdh-sha2-nistp256",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "key-agree"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "ecdh-sha2-nistp256",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-bastion-key_exchange_supported-7 ob-old-bastion-key_exchange_supported-3"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "KEX-CLASSICAL"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/ecdh-sha2-nistp384",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "key-agree"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "ecdh-sha2-nistp384",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-bastion-key_exchange_supported-8"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "KEX-CLASSICAL"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/ecdh-sha2-nistp521",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "key-agree"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "ecdh-sha2-nistp521",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-bastion-key_exchange_supported-9"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "KEX-CLASSICAL"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/ecdsa-with-SHA384",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "ecdsa-with-SHA384",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-auth-service-cert_signature-4 ob-internal-api-cert_signature-4"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "SIG-CLASSICAL"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/ecdsa_secp256r1_sha256",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "ecdsa_secp256r1_sha256",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-edge-gateway-server_auth-2"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "SIG-CLASSICAL"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/mlkem768x25519-sha256",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "decapsulate",
+            "encapsulate"
+          ],
+          "primitive": "kem"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "mlkem768x25519-sha256",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "hybrid-pq"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-bastion-key_exchange-1 ob-bastion-key_exchange_supported-2"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "KEX-HYBRID-NIST"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/rsa-sha2-512",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "rsa-sha2-512",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-old-bastion-host_key-4"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "SIG-CLASSICAL"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/rsa_pss_rsae_sha256",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "rsa_pss_rsae_sha256",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-auth-service-server_auth-2 ob-internal-api-server_auth-2 ob-payments-api-server_auth-2"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "SIG-CLASSICAL"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/sha384WithRSAEncryption",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "sha384WithRSAEncryption",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-edge-gateway-cert_signature-4 ob-payments-api-cert_signature-4"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "SIG-CLASSICAL"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/sntrup761x25519-sha512",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "decapsulate",
+            "encapsulate"
+          ],
+          "primitive": "kem"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "sntrup761x25519-sha512",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "hybrid-pq"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-bastion-key_exchange_supported-3"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "KEX-HYBRID-OTHER"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/sntrup761x25519-sha512@openssh.com",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "decapsulate",
+            "encapsulate"
+          ],
+          "primitive": "kem"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "sntrup761x25519-sha512@openssh.com",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "hybrid-pq"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-bastion-key_exchange_supported-4"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "KEX-HYBRID-OTHER"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/ssh-ed25519",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "ssh-ed25519",
+      "properties": [
+        {
+          "name": "fieldbook:classification",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "fieldbook:observations",
+          "value": "ob-bastion-host_key-10"
+        },
+        {
+          "name": "fieldbook:rule",
+          "value": "SIG-CLASSICAL"
+        }
+      ],
+      "type": "cryptographic-asset"
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "crypto/algorithm/ECDSA-P-256"
+    },
+    {
+      "ref": "crypto/algorithm/P-256"
+    },
+    {
+      "ref": "crypto/algorithm/P-384"
+    },
+    {
+      "ref": "crypto/algorithm/P-521"
+    },
+    {
+      "ref": "crypto/algorithm/RSA-2048"
+    },
+    {
+      "ref": "crypto/algorithm/RSA-3072"
+    },
+    {
+      "ref": "crypto/algorithm/X25519"
+    },
+    {
+      "ref": "crypto/algorithm/X25519MLKEM768"
+    },
+    {
+      "ref": "crypto/algorithm/chacha20-poly1305@openssh.com"
+    },
+    {
+      "ref": "crypto/algorithm/curve25519-sha256"
+    },
+    {
+      "ref": "crypto/algorithm/curve25519-sha256@libssh.org"
+    },
+    {
+      "ref": "crypto/algorithm/ecdh-sha2-nistp256"
+    },
+    {
+      "ref": "crypto/algorithm/ecdh-sha2-nistp384"
+    },
+    {
+      "ref": "crypto/algorithm/ecdh-sha2-nistp521"
+    },
+    {
+      "ref": "crypto/algorithm/ecdsa-with-SHA384"
+    },
+    {
+      "ref": "crypto/algorithm/ecdsa_secp256r1_sha256"
+    },
+    {
+      "ref": "crypto/algorithm/mlkem768x25519-sha256"
+    },
+    {
+      "ref": "crypto/algorithm/rsa-sha2-512"
+    },
+    {
+      "ref": "crypto/algorithm/rsa_pss_rsae_sha256"
+    },
+    {
+      "ref": "crypto/algorithm/sha384WithRSAEncryption"
+    },
+    {
+      "ref": "crypto/algorithm/sntrup761x25519-sha512"
+    },
+    {
+      "ref": "crypto/algorithm/sntrup761x25519-sha512@openssh.com"
+    },
+    {
+      "ref": "crypto/algorithm/ssh-ed25519"
+    },
+    {
+      "ref": "crypto/certificate/auth-service"
+    },
+    {
+      "ref": "crypto/certificate/edge-gateway"
+    },
+    {
+      "ref": "crypto/certificate/internal-api"
+    },
+    {
+      "ref": "crypto/certificate/payments-api"
+    },
+    {
+      "ref": "crypto/protocol/auth-service"
+    },
+    {
+      "ref": "crypto/protocol/bastion"
+    },
+    {
+      "ref": "crypto/protocol/edge-gateway"
+    },
+    {
+      "ref": "crypto/protocol/internal-api"
+    },
+    {
+      "ref": "crypto/protocol/old-bastion"
+    },
+    {
+      "ref": "crypto/protocol/payments-api"
+    },
+    {
+      "dependsOn": [
+        "service/auth-service",
+        "service/bastion",
+        "service/edge-gateway",
+        "service/internal-api",
+        "service/ledger-db",
+        "service/legacy-reports",
+        "service/old-bastion",
+        "service/payments-api"
+      ],
+      "ref": "scan-20261207T061628-3bb16e"
+    },
+    {
+      "dependsOn": [
+        "crypto/algorithm/P-256",
+        "crypto/algorithm/P-384",
+        "crypto/algorithm/P-521",
+        "crypto/algorithm/RSA-3072",
+        "crypto/algorithm/X25519",
+        "crypto/algorithm/X25519MLKEM768",
+        "crypto/algorithm/ecdsa-with-SHA384",
+        "crypto/algorithm/rsa_pss_rsae_sha256",
+        "crypto/certificate/auth-service",
+        "crypto/protocol/auth-service"
+      ],
+      "ref": "service/auth-service"
+    },
+    {
+      "dependsOn": [
+        "crypto/algorithm/chacha20-poly1305@openssh.com",
+        "crypto/algorithm/curve25519-sha256",
+        "crypto/algorithm/curve25519-sha256@libssh.org",
+        "crypto/algorithm/ecdh-sha2-nistp256",
+        "crypto/algorithm/ecdh-sha2-nistp384",
+        "crypto/algorithm/ecdh-sha2-nistp521",
+        "crypto/algorithm/mlkem768x25519-sha256",
+        "crypto/algorithm/sntrup761x25519-sha512",
+        "crypto/algorithm/sntrup761x25519-sha512@openssh.com",
+        "crypto/algorithm/ssh-ed25519",
+        "crypto/protocol/bastion"
+      ],
+      "ref": "service/bastion"
+    },
+    {
+      "dependsOn": [
+        "crypto/algorithm/ECDSA-P-256",
+        "crypto/algorithm/P-256",
+        "crypto/algorithm/X25519",
+        "crypto/algorithm/X25519MLKEM768",
+        "crypto/algorithm/ecdsa_secp256r1_sha256",
+        "crypto/algorithm/sha384WithRSAEncryption",
+        "crypto/certificate/edge-gateway",
+        "crypto/protocol/edge-gateway"
+      ],
+      "ref": "service/edge-gateway"
+    },
+    {
+      "dependsOn": [
+        "crypto/algorithm/P-256",
+        "crypto/algorithm/RSA-2048",
+        "crypto/algorithm/ecdsa-with-SHA384",
+        "crypto/algorithm/rsa_pss_rsae_sha256",
+        "crypto/certificate/internal-api",
+        "crypto/protocol/internal-api"
+      ],
+      "ref": "service/internal-api"
+    },
+    {
+      "ref": "service/ledger-db"
+    },
+    {
+      "ref": "service/legacy-reports"
+    },
+    {
+      "dependsOn": [
+        "crypto/algorithm/chacha20-poly1305@openssh.com",
+        "crypto/algorithm/curve25519-sha256",
+        "crypto/algorithm/ecdh-sha2-nistp256",
+        "crypto/algorithm/rsa-sha2-512",
+        "crypto/protocol/old-bastion"
+      ],
+      "ref": "service/old-bastion"
+    },
+    {
+      "dependsOn": [
+        "crypto/algorithm/P-256",
+        "crypto/algorithm/RSA-2048",
+        "crypto/algorithm/X25519",
+        "crypto/algorithm/rsa_pss_rsae_sha256",
+        "crypto/algorithm/sha384WithRSAEncryption",
+        "crypto/certificate/payments-api",
+        "crypto/protocol/payments-api"
+      ],
+      "ref": "service/payments-api"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "scan-20261207T061628-3bb16e",
+      "name": "Fieldbook survey scan-20261207T061628-3bb16e",
+      "properties": [
+        {
+          "name": "fieldbook:tool:fieldbook",
+          "value": "0.1.0"
+        },
+        {
+          "name": "fieldbook:tool:openssh",
+          "value": "OpenSSH_10.0p2, OpenSSL 3.5.10 1 Dec 2026"
+        },
+        {
+          "name": "fieldbook:tool:openssl",
+          "value": "OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)"
+        }
+      ],
+      "type": "application"
+    },
+    "timestamp": "2026-12-07T06:16:28.641000+00:00",
+    "tools": {
+      "components": [
+        {
+          "name": "fieldbook",
+          "type": "application",
+          "version": "0.1.0"
+        }
+      ]
+    }
+  },
+  "serialNumber": "urn:uuid:2543d56e-3890-46b9-9b7b-ac50f2528ff3",
+  "version": 1,
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6"
+}

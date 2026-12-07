@@ -17,7 +17,7 @@ test('every page loads from the recorded files, with the badge and nothing to st
     await page.goto(`#/${id}`)
     await expect(page.getByText('Recorded run · 7 Dec 2026'), id).toBeVisible()
     await expect(page.getByText('Loading…')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /Run survey|Propose|Approve|Roll back/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Run survey|Propose|Approve|Roll back|paid call/ })).toHaveCount(0)
     await expect(page.getByText(/Can't reach the Fieldbook API/)).toHaveCount(0)
     // Nothing wider than the screen (the phone project runs this at 412 px).
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), id).toBeLessThanOrEqual(0)
@@ -33,10 +33,35 @@ test('evidence opens from the inventory', async ({ page }) => {
   await expect(drawer.getByText(/sha256/i).first()).toBeVisible()
 })
 
-test('the analyst button is off and says why', async ({ page }) => {
+test('the survey plays back service by service', async ({ page }) => {
+  const problems = watch(page)
+  await page.goto('#/inventory')
+  await page.getByRole('button', { name: 'Replay the survey' }).click()
+  await expect(page).toHaveURL(/#\/overview$/)
+  await expect(page.getByText('Scanning allowlisted services')).toBeVisible()
+  await expect(page.getByText('Scan complete')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/^8\/8 services/)).toBeVisible()
+  expect(problems).toEqual([])
+})
+
+test('the analyst run plays back step by step', async ({ page }) => {
+  const problems = watch(page)
   await page.goto('#/activity')
-  await expect(page.getByRole('button', { name: /Run the analyst/ })).toBeDisabled()
-  await expect(page.getByText('This is a recorded run, so nothing here can start.', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: 'Replay this run' }).click()
+  await expect(page.getByRole('button', { name: 'Replaying…' })).toBeDisabled()
+  await expect(page.getByText('Searched the standards')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Replay this run' })).toBeEnabled({ timeout: 15_000 })
+  await expect(page.getByText('Saved the report')).toBeVisible()
+  expect(problems).toEqual([])
+})
+
+test('the lab change plays back, then its rollback', async ({ page }) => {
+  const problems = watch(page)
+  await page.goto('#/lab')
+  await page.getByRole('button', { name: 'Replay the change' }).click()
+  await expect(page.getByText(/payments-api checked the original line and reloaded/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { name: 'Handshake time' })).toBeVisible({ timeout: 5_000 })
+  expect(problems).toEqual([])
 })
 
 test('the lab shows the recorded change read-only, without the approver name', async ({ page }) => {

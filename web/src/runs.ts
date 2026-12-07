@@ -23,7 +23,11 @@ export function useLiveRun(): LiveRun | null {
 
 /** Starts a paid run. Resolves when it is saved or fails, so callers can reload what it changed. */
 export async function startRun(scanId: string): Promise<LiveRun> {
-  const runId = await api.analyse(scanId)
+  return watchRun(scanId, await api.analyse(scanId))
+}
+
+/** Follows a run step by step: a live one, or in the replay build a recorded one played back. */
+export function watchRun(scanId: string, runId: string): Promise<LiveRun> {
   set({ scanId, runId, steps: [], status: 'running' })
   return new Promise((done) => {
     api.followRun(runId, (kind, data) => {

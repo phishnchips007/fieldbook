@@ -168,10 +168,38 @@ export type LabStep = { step: string; at: string; [k: string]: unknown }
  * the API: /api/scans/x/plan?source=analyst becomes replay/api/scans/x/plan.analyst.json.
  */
 export const REPLAY = import.meta.env.VITE_REPLAY === '1'
-/** Why an action is unavailable in the replay build. */
-export const RECORDED = 'This is a recorded run, so nothing here can start. Run Fieldbook locally to try it.'
 export const url = (path: string) =>
   REPLAY ? `${import.meta.env.BASE_URL}replay${path.replace('?source=', '.')}${/\.\w+$/.test(path.split('/').pop()!) ? '' : '.json'}` : path
+
+const time = (ts: string) => Date.parse(ts.replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1'))
+
+/**
+ * Follows an event stream until `handle` returns true. Live: Server-Sent Events from the API.
+ * Replay build: the recorded log, played back at its recorded pace with each gap held between
+ * 0.3 and 1.5 s, so a half-second survey can be watched and a 100-second model call doesn't drag.
+ */
+function listen(live: string, recorded: string, kinds: string[], handle: (e: ScanEvent) => boolean | void): () => void {
+  if (!REPLAY) {
+    const es = new EventSource(live)
+    for (const k of kinds) es.addEventListener(k, (m) => handle(JSON.parse((m as MessageEvent).data)) && es.close())
+    return () => es.close()
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let stopped = false
+  void get<ScanEvent[]>(recorded).then((rows) => {
+    const events = (rows ?? []).filter((e) => kinds.includes(e.kind))
+    const next = (i: number) => {
+      if (stopped || i >= events.length || handle(events[i])) return
+      const gap = i + 1 < events.length ? time(events[i + 1].ts) - time(events[i].ts) : 0
+      timer = setTimeout(() => next(i + 1), Math.min(Math.max(gap, 300), 1500))
+    }
+    next(0)
+  })
+  return () => {
+    stopped = true
+    clearTimeout(timer)
+  }
+}
 
 async function post<T>(path: string, body?: object): Promise<T> {
   const r = await fetch(path, {
@@ -205,13 +233,11 @@ export const api = {
   runs: (scanId: string) => get<RunSummary[]>(`/api/scans/${scanId}/analyses`).then((r) => r ?? []),
   run: (runId: string) => get<Run>(`/api/analyses/${runId}`),
   followRun(runId: string, onEvent: (kind: string, data: Record<string, unknown>) => void): () => void {
-    const es = new EventSource(`/api/analyses/${runId}/events`)
-    for (const k of ['agent_step', 'analysis_saved', 'analysis_failed'])
-      es.addEventListener(k, (m) => {
-        onEvent(k, JSON.parse((m as MessageEvent).data).data)
-        if (k !== 'agent_step') es.close()
-      })
-    return () => es.close()
+    const path = `/api/analyses/${runId}/events`
+    return listen(path, path, ['agent_step', 'analysis_saved', 'analysis_failed'], (e) => {
+      onEvent(e.kind, e.data)
+      return e.kind !== 'agent_step'
+    })
   },
   topology: (scanId: string) => get<Topology>(`/api/scans/${scanId}/topology`),
   lab: () => get<LabState>('/api/lab'),
@@ -221,11 +247,12 @@ export const api = {
   rollback: (id: string, approver: string) => post<LabChange>(`/api/lab/changes/${id}/rollback`, { approver }),
   /** Each step of a change or rollback; calls onEnd once it is done or fails. */
   followLab(id: string, run: 'apply' | 'rollback', onStep: (s: LabStep) => void, onEnd: (failed: string | null) => void): () => void {
-    const es = new EventSource(`/api/lab/changes/${id}/events?run=${run}`)
-    es.addEventListener('lab_step', (m) => onStep(JSON.parse((m as MessageEvent).data).data))
-    es.addEventListener('lab_done', () => (es.close(), onEnd(null)))
-    es.addEventListener('lab_failed', (m) => (es.close(), onEnd(JSON.parse((m as MessageEvent).data).data.reason)))
-    return () => es.close()
+    const path = `/api/lab/changes/${id}/events`
+    return listen(`${path}?run=${run}`, `${path}/${run}`, ['lab_step', 'lab_done', 'lab_failed'], (e) => {
+      if (e.kind === 'lab_step') return onStep(e.data as LabStep)
+      onEnd(e.kind === 'lab_failed' ? String(e.data.reason) : null)
+      return true
+    })
   },
   recommendationEval: () => get<RecommendationEval>('/api/evaluation/recommendation'),
   rules: () => get<Rule[]>('/api/rules').then((r) => r ?? []),
@@ -237,14 +264,14 @@ export const api = {
     return body.scan_id
   },
   /** Live scan events over Server-Sent Events; closes itself and calls onEnd when the scan ends. */
-  follow(scanId: string, onEvent: (e: ScanEvent) => void, onEnd: () => void): void {
-    const es = new EventSource(`/api/scans/${scanId}/events`)
+  follow(scanId: string, onEvent: (e: ScanEvent) => void, onEnd: () => void): () => void {
+    const path = `/api/scans/${scanId}/events`
     const kinds = ['scan_started', 'target_queued', 'target_done', 'scan_finished', 'scan_saved', 'scan_failed']
-    for (const k of kinds) es.addEventListener(k, (m) => onEvent(JSON.parse((m as MessageEvent).data)))
-    for (const k of ['scan_saved', 'scan_failed'])
-      es.addEventListener(k, () => {
-        es.close()
-        onEnd()
-      })
+    return listen(path, path, kinds, (e) => {
+      onEvent(e)
+      if (e.kind !== 'scan_saved' && e.kind !== 'scan_failed') return false
+      onEnd()
+      return true
+    })
   },
 }

@@ -1,7 +1,7 @@
 import { CircleAlert, CircleCheck, FileSearch, LoaderCircle, PenLine, Wrench, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { api, RECORDED, REPLAY, type Rejected, type Run, type RunSummary, type Scan, type TraceStep } from './api'
-import { startRun, useLiveRun } from './runs'
+import { api, REPLAY, type Rejected, type Run, type RunSummary, type Scan, type TraceStep } from './api'
+import { startRun, useLiveRun, watchRun } from './runs'
 import { Explain } from './ui'
 
 const STEP: Record<TraceStep['step'], { title: string; icon: LucideIcon }> = {
@@ -40,7 +40,7 @@ export function Activity({ scan }: { scan: Scan | null }) {
     setError(null)
     setPicked(null)
     try {
-      const r = await startRun(scan.id)
+      const r = REPLAY ? await watchRun(scan.id, shown!) : await startRun(scan.id)
       if (r.status === 'failed') setError(`The analyst stopped: ${r.reason}`)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The analyst failed to start.')
@@ -59,7 +59,7 @@ export function Activity({ scan }: { scan: Scan | null }) {
               onChange={(e) => setPicked(e.target.value)}
               className="rounded-lg border border-line bg-card px-2 py-1.5 text-fg"
             >
-              {liveHere?.status === 'running' && <option value={liveHere.runId}>In progress…</option>}
+              {liveHere?.status === 'running' && !REPLAY && <option value={liveHere.runId}>In progress…</option>}
               {runs.map((r) => (
                 <option key={r.run_id} value={r.run_id}>
                   {new Date(r.created_at).toLocaleString()} · {r.claims} claims, {r.rejected} rejected · {usd(r.cost_usd)}
@@ -68,16 +68,15 @@ export function Activity({ scan }: { scan: Scan | null }) {
             </select>
           </label>
         )}
-        <button onClick={start} disabled={running || REPLAY} className="inline-flex items-center gap-2 rounded-[10px] bg-ink px-4 py-1.5 text-sm font-medium text-card disabled:opacity-60">
+        <button onClick={start} disabled={running || (REPLAY && !shown)} className="inline-flex items-center gap-2 rounded-[10px] bg-ink px-4 py-1.5 text-sm font-medium text-card disabled:opacity-60">
           {running && <LoaderCircle aria-hidden size={15} className="animate-spin" />}
-          {running ? 'The analyst is working…' : 'Run the analyst (paid call)'}
+          {REPLAY ? (running ? 'Replaying…' : 'Replay this run') : running ? 'The analyst is working…' : 'Run the analyst (paid call)'}
         </button>
         <Explain title="What this page shows">
           Everything the AI analyst did, step by step: what it searched for, what it wrote, which sentences the validator rejected and
           why, and what each model call cost. There is no hidden reasoning to show: the model only writes claims, and every claim is
           checked. Prompts are logged as a fingerprint and size only, never the text.
         </Explain>
-        {REPLAY && <p className="basis-full text-[13px]">{RECORDED}</p>}
       </div>
 
       {error && <p role="alert" className="rounded-xl border border-exposure/30 bg-exposure/5 px-4 py-3 text-fg">{error}</p>}

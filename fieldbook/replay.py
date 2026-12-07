@@ -15,7 +15,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from fieldbook import api, export
+from fieldbook import api, db, export
 from fieldbook.knowledge import store
 
 OUT = Path("web/public/replay")
@@ -60,8 +60,14 @@ def main(argv: list[str] | None = None) -> int:
                 f"/api/scans/{sid}/plan?source=baseline", f"/api/scans/{sid}/plan?source=analyst",
                 f"/api/scans/{sid}/analyses"):  # fmt: skip
         save(url, get(url))
+    # The event logs, so the replay can play the survey and each run back in recorded time.
+    save(
+        f"/api/scans/{sid}/events",
+        [e for e in db.events_after(sid, 0) if "run_id" not in e["data"]],
+    )
     for run in json.loads(get(f"/api/scans/{sid}/analyses")):
         save(f"/api/analyses/{run['run_id']}", get(f"/api/analyses/{run['run_id']}"))
+        save(f"/api/analyses/{run['run_id']}/events", db.run_events_after(run["run_id"], 0))
     for o in scan["observations"]:
         if o["evidence_id"] == "none":  # nothing was captured (the host did not resolve)
             continue
@@ -76,6 +82,13 @@ def main(argv: list[str] | None = None) -> int:
         if change and k in change:
             change[k]["by"] = OWNER
     save("/api/lab", lab | {"enabled": False, "change": change})
+    if change:
+        for run, run_id in (("apply", change["id"]), ("rollback", f"{change['id']}-rollback")):
+            events = db.run_events_after(run_id, 0)
+            for e in events:
+                if "by" in e["data"]:
+                    e["data"]["by"] = OWNER
+            save(f"/api/lab/changes/{change['id']}/events/{run}", events)
     for name in api.EXPORTS:
         save(f"/api/scans/{sid}/export/{name}", get(f"/api/scans/{sid}/export/{name}"))
     # The summary again, from the change as published (the API's copy carries the typed name).
@@ -84,7 +97,7 @@ def main(argv: list[str] | None = None) -> int:
     save(f"/api/scans/{sid}/export/summary.md", export.markdown(scan, plan, shown).encode())
     save("/about", {"scan_id": sid, "recorded_at": scan["started_at"],
                     "changes": ["The lab is shown read-only.",
-                                f"The name typed into the lab's approval box is shown as '{OWNER}'."]})  # fmt: skip
+                                f"The name typed into the lab's approval box is shown as '{OWNER}', in the change and its events."]})  # fmt: skip
     files = sum(1 for p in OUT.rglob("*") if p.is_file())
     print(f"{files} files in {OUT}, from {sid}")
     return 0
