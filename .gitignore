@@ -7,6 +7,7 @@ __pycache__/
 .DS_Store
 node_modules/
 web/dist/
+web/dist-replay/
 # test-only lab keys and certificates are generated locally, never committed
 lab/pki/out/
 scans/
@@ -15,3 +16,5 @@ knowledge/cache/
 
 # Eval run outputs (summaries go to docs/evaluation.md; recordings in evals/recordings are kept)
 evals/results/
+web/test-results/
+web/playwright-report/

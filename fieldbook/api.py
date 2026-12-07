@@ -11,11 +11,11 @@ from dataclasses import asdict
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from fieldbook import db, lab
+from fieldbook import db, export, lab
 from fieldbook.agents.analyst import analyse
 from fieldbook.agents.baseline import baseline
 from fieldbook.agents.claims import review
@@ -161,6 +161,33 @@ def plan(scan_id: str, source: str = "baseline"):
     passages = store.get(sorted({i for c in claims for i in c.citation_ids}))
     reviewed = review(claims, {o["id"]: o for o in s["observations"]}, passages, unobserved(items))
     return out | {"source": "baseline", "claims": reviewed, "passages": passages}
+
+
+EXPORTS = {"summary.md": "text/markdown; charset=utf-8", "inventory.json": "application/json",
+           "cbom.json": "application/vnd.cyclonedx+json", "evidence.zip": "application/zip"}  # fmt: skip
+
+
+@app.get("/api/scans/{scan_id}/export/{name}")
+def export_file(scan_id: str, name: str):
+    """Reports (SPEC §11): Markdown summary, JSON inventory, CycloneDX 1.6 CBOM, evidence bundle.
+    Built from the stored scan; the summary uses the AI analyst's report if there is one."""
+    if name not in EXPORTS:
+        raise HTTPException(404, f"no export called {name}; try one of {', '.join(EXPORTS)}")
+    s = db.get_scan(scan_id)
+    if not s:
+        raise HTTPException(404, "scan not found")
+    if name == "summary.md":
+        p = plan(scan_id, "analyst" if db.latest_analysis(scan_id) else "baseline")
+        latest = db.latest_change()
+        body = export.markdown(s, p, latest if latest and latest.get("rescan") else None)
+    elif name == "inventory.json":
+        body = db.to_json(s)
+    elif name == "cbom.json":
+        body = export.cbom(s)
+    else:
+        body = export.bundle(s, db.list_evidence(scan_id))
+    disposition = f'attachment; filename="fieldbook-{scan_id}-{name}"'
+    return Response(body, media_type=EXPORTS[name], headers={"Content-Disposition": disposition})
 
 
 @app.post("/api/scans/{scan_id}/analysis", status_code=202)

@@ -1,6 +1,6 @@
 import { CircleAlert, CircleCheck, FlaskConical, Gauge, LoaderCircle, RotateCcw, ScanSearch, ShieldCheck, Undo2, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { api, type Comparison, type GridRow, type LabChange, type LabState, type LabStep } from './api'
+import { api, REPLAY, type Comparison, type GridRow, type LabChange, type LabState, type LabStep } from './api'
 import { Explain } from './ui'
 
 const HYBRID = 'X25519MLKEM768'
@@ -76,8 +76,14 @@ export function Lab() {
 
       {!state.enabled && (
         <p className="rounded-xl border border-review/30 bg-review/5 px-4 py-3 text-[14px] text-fg">
-          Lab changes are off, so this page is read-only. To try it, restart with{' '}
-          <code className="figure">FIELDBOOK_LAB_CHANGES_ENABLED=true make up</code>.
+          {REPLAY ? (
+            <>This is a recorded run, so the lab is read-only. The name typed into the approval box is shown as “the project owner”.</>
+          ) : (
+            <>
+              Lab changes are off, so this page is read-only. To try it, restart with{' '}
+              <code className="figure">FIELDBOOK_LAB_CHANGES_ENABLED=true make up</code>.
+            </>
+          )}
         </p>
       )}
       {error && <p role="alert" className="rounded-xl border border-exposure/30 bg-exposure/5 px-4 py-3 text-fg">{error}</p>}
@@ -223,8 +229,8 @@ function Result({ change, enabled, name, setName, busy, onRollback }: {
         </div>
         {change.state === 'failed' && <p className="mt-2 text-[14px] text-exposure">{change.error}</p>}
         {change.state === 'rolled-back' && (
-          <p className="mt-2 flex items-center gap-2 text-[14px]">
-            <RotateCcw aria-hidden size={15} className="text-fg-3" />
+          <p className="mt-2 text-[14px]">
+            <RotateCcw aria-hidden size={15} className="mr-2 inline align-[-2px] text-fg-3" />
             Rolled back. The rescan afterwards negotiated <span className="figure text-fg">{change.rollback_group}</span>, so payments-api is classical
             again. The measurements below are from when the change was applied.
           </p>
@@ -286,7 +292,7 @@ function Latency({ bench }: { bench: Comparison }) {
   const BINS = 40
   const w = (hi - lo) / BINS
   const count = (xs: number[]) => {
-    const c = new Array(BINS).fill(0)
+    const c = Array.from({ length: BINS }, () => 0)
     for (const x of xs) if (x <= hi) c[Math.min(BINS - 1, Math.floor((x - lo) / w))]++
     return c
   }

@@ -175,6 +175,14 @@ def get_scan(scan_id: str | None) -> dict | None:
         return row
 
 
+def list_evidence(scan_id: str) -> list[dict]:
+    """Every probe's record and raw output for one scan (the evidence bundle)."""
+    with connect() as c:
+        return c.execute(
+            "SELECT * FROM evidence WHERE scan_id = %s ORDER BY id", (scan_id,)
+        ).fetchall()
+
+
 def get_evidence(scan_id: str, evidence_id: str) -> dict | None:
     with connect() as c:
         return c.execute(

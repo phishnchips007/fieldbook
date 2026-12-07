@@ -78,7 +78,7 @@ export function Topology({ scan, onOpen }: { scan: Scan | null; onOpen: (o: Obse
         </Explain>
       </div>
 
-      <section aria-label="Topology map" className="surface h-[600px] overflow-hidden">
+      <section aria-label="Topology map" className="surface h-[440px] overflow-hidden sm:h-[600px]">
         <ReactFlow
           nodes={flow.nodes}
           edges={flow.edges}

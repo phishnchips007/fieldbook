@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:replay": "VITE_REPLAY=1 PAGES_BASE=${PAGES_BASE:-/fieldbook/} vite build --outDir dist-replay",
+    "preview:replay": "PAGES_BASE=${PAGES_BASE:-/fieldbook/} vite preview --outDir dist-replay --port 4175 --strictPort",
     "lint": "oxlint",
     "preview": "vite preview"
   },
@@ -22,6 +24,7 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

@@ -163,6 +163,16 @@ export type LabStatus = { seq: number; line: string; ok: boolean; message: strin
 export type LabState = { enabled: boolean; target: string; status: LabStatus | null; change: LabChange | null }
 export type LabStep = { step: string; at: string; [k: string]: unknown }
 
+/**
+ * The replay build (`npm run build:replay`) reads one recorded run from static files instead of
+ * the API: /api/scans/x/plan?source=analyst becomes replay/api/scans/x/plan.analyst.json.
+ */
+export const REPLAY = import.meta.env.VITE_REPLAY === '1'
+/** Why an action is unavailable in the replay build. */
+export const RECORDED = 'This is a recorded run, so nothing here can start. Run Fieldbook locally to try it.'
+export const url = (path: string) =>
+  REPLAY ? `${import.meta.env.BASE_URL}replay${path.replace('?source=', '.')}${/\.\w+$/.test(path.split('/').pop()!) ? '' : '.json'}` : path
+
 async function post<T>(path: string, body?: object): Promise<T> {
   const r = await fetch(path, {
     method: 'POST',
@@ -175,7 +185,7 @@ async function post<T>(path: string, body?: object): Promise<T> {
 }
 
 async function get<T>(path: string): Promise<T | null> {
-  const r = await fetch(path)
+  const r = await fetch(url(path))
   if (r.status === 404) return null
   if (!r.ok) throw new Error(`${path}: ${r.status}`)
   return r.json()

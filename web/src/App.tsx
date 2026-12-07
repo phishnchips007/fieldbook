@@ -2,7 +2,8 @@ import { PencilLine } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Activity } from './Activity'
 import { Lab } from './Lab'
-import { api, type Observation, type Rule, type Scan, type ScanSummary } from './api'
+import { Reports } from './Reports'
+import { api, REPLAY, type Observation, type Rule, type Scan, type ScanSummary } from './api'
 import { Drawer } from './Drawer'
 import { Inventory } from './Inventory'
 import { Migration } from './Migration'
@@ -35,6 +36,12 @@ const PAGES = [
     sub: 'Apply the top change to a lab server, with your approval, and check what actually changed.',
   },
   {
+    id: 'reports',
+    label: 'Reports',
+    title: 'Reports',
+    sub: 'Take the results elsewhere: a readable summary, a standard CBOM, the raw inventory and the evidence behind it.',
+  },
+  {
     id: 'activity',
     label: 'Agent activity',
     title: 'Agent activity',
@@ -57,6 +64,10 @@ function usePage(): Page {
 export function App() {
   const page = usePage()
   const current = PAGES.find((p) => p.id === page)!
+  // On a phone the menu scrolls sideways: keep the current page's tab in view.
+  useEffect(() => {
+    document.querySelector('nav [aria-current=page]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [page])
   const [scan, setScan] = useState<Scan | null>(null)
   const [history, setHistory] = useState<ScanSummary[]>([])
   const [rules, setRules] = useState<Rule[]>([])
@@ -98,21 +109,27 @@ export function App() {
           <BrandMark size={32} />
           <span>
             <span className="block font-serif text-[21px] leading-6 text-fg">Fieldbook</span>
-            <span className="block text-xs text-fg-3">Cryptographic field survey</span>
+            <span className="hidden text-xs text-fg-3 sm:block">Cryptographic field survey</span>
           </span>
         </a>
-        <nav aria-label="Main" className="flex flex-wrap gap-1">
+        <nav aria-label="Main" className="-mx-4 order-last flex w-[calc(100%+2rem)] gap-1 overflow-x-auto px-4 sm:order-none sm:mx-0 sm:w-auto sm:flex-wrap sm:px-0">
           {PAGES.map((p) => (
             <a
               key={p.id}
               href={`#/${p.id}`}
               aria-current={page === p.id ? 'page' : undefined}
-              className="rounded-lg px-3 py-1.5 text-sm transition-colors hover:text-fg hover:bg-raised aria-[current=page]:bg-raised aria-[current=page]:text-fg"
+              className="shrink-0 rounded-lg px-3 py-1.5 text-sm whitespace-nowrap transition-colors hover:text-fg hover:bg-raised aria-[current=page]:bg-raised aria-[current=page]:text-fg"
             >
               {p.label}
             </a>
           ))}
         </nav>
+        {REPLAY ? (
+          <p className="ml-auto text-right text-xs text-fg-3">
+            <span className="block text-sm text-fg">Recorded run{scan && ` · ${new Date(scan.started_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`}</span>
+            Read-only: run it locally to survey
+          </p>
+        ) : (
         <button
           onClick={run}
           disabled={running || state !== 'ready'}
@@ -121,6 +138,7 @@ export function App() {
           <PencilLine aria-hidden size={16} />
           {running ? 'Surveying…' : 'Run survey'}
         </button>
+        )}
       </header>
 
       <main className="flex-1 py-8">
@@ -150,6 +168,8 @@ export function App() {
             <Activity scan={scan} />
           ) : page === 'lab' ? (
             <Lab />
+          ) : page === 'reports' ? (
+            <Reports scan={scan} />
           ) : (
             <Migration scan={scan} onOpen={setOpen} />
           ))}

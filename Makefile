@@ -1,4 +1,4 @@
-.PHONY: pki pki-clean web up down scan eval eval-recommendation eval-architecture knowledge
+.PHONY: pki pki-clean web up down scan eval eval-recommendation eval-architecture knowledge replay-data
 DC = docker compose
 
 pki:        ## generate test-only lab certificates (git-ignored)
@@ -23,6 +23,10 @@ eval-recommendation:
 
 eval-architecture:
 	$(DC) run --rm -v "$(CURDIR)/evals:/app/evals" api python -m evals.architecture $(ARGS)
+
+# Snapshot one recorded survey for the replay build (web/public/replay/), then `npm --prefix web run build:replay`.
+replay-data:
+	$(DC) run --rm -v "$(CURDIR)/web/public:/app/web/public" -v "$(CURDIR)/fieldbook:/app/fieldbook:ro" api python -m fieldbook.replay --scan $(SCAN)
 
 # Download the standards corpus (fieldbook/knowledge/sources.yaml) into knowledge/cache/ and split it
 # into passages. Reuses files already downloaded; add ARGS=--refresh to fetch them again.

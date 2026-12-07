@@ -1,6 +1,6 @@
 import { CircleAlert, CircleCheck, FileSearch, LoaderCircle, PenLine, Wrench, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { api, type Rejected, type Run, type RunSummary, type Scan, type TraceStep } from './api'
+import { api, RECORDED, REPLAY, type Rejected, type Run, type RunSummary, type Scan, type TraceStep } from './api'
 import { startRun, useLiveRun } from './runs'
 import { Explain } from './ui'
 
@@ -68,7 +68,7 @@ export function Activity({ scan }: { scan: Scan | null }) {
             </select>
           </label>
         )}
-        <button onClick={start} disabled={running} className="inline-flex items-center gap-2 rounded-[10px] bg-ink px-4 py-1.5 text-sm font-medium text-card disabled:opacity-60">
+        <button onClick={start} disabled={running || REPLAY} className="inline-flex items-center gap-2 rounded-[10px] bg-ink px-4 py-1.5 text-sm font-medium text-card disabled:opacity-60">
           {running && <LoaderCircle aria-hidden size={15} className="animate-spin" />}
           {running ? 'The analyst is working…' : 'Run the analyst (paid call)'}
         </button>
@@ -77,6 +77,7 @@ export function Activity({ scan }: { scan: Scan | null }) {
           why, and what each model call cost. There is no hidden reasoning to show: the model only writes claims, and every claim is
           checked. Prompts are logged as a fingerprint and size only, never the text.
         </Explain>
+        {REPLAY && <p className="basis-full text-[13px]">{RECORDED}</p>}
       </div>
 
       {error && <p role="alert" className="rounded-xl border border-exposure/30 bg-exposure/5 px-4 py-3 text-fg">{error}</p>}

@@ -1,6 +1,6 @@
 import { ChevronDown, ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { api, type Claim, type Observation, type Passage, type Plan, type PlanItem, type PlanSource, type RecommendationEval, type Scan } from './api'
+import { api, RECORDED, REPLAY, type Claim, type Observation, type Passage, type Plan, type PlanItem, type PlanSource, type RecommendationEval, type Scan } from './api'
 import { startRun, useLiveRun } from './runs'
 import { Explain } from './ui'
 
@@ -90,9 +90,10 @@ export function Migration({ scan, onOpen }: { scan: Scan | null; onOpen: (o: Obs
               The analyst writes the same report with a language model, using your own Anthropic API key. Every sentence goes
               through the same checks as the baseline, and anything that fails is shown as rejected.
             </p>
-            <button onClick={ask} disabled={asking} className="mt-6 rounded-[10px] bg-ink px-5 py-2 text-sm font-medium text-card disabled:opacity-60">
+            <button onClick={ask} disabled={asking || REPLAY} className="mt-6 rounded-[10px] bg-ink px-5 py-2 text-sm font-medium text-card disabled:opacity-60">
               {asking ? 'The analyst is writing…' : 'Ask the analyst (paid call)'}
             </button>
+            {REPLAY && <p className="mt-3 text-[13px]">{RECORDED}</p>}
             {asking && (
               <p className="mt-3 text-[13px]">
                 Takes about a minute.{' '}
