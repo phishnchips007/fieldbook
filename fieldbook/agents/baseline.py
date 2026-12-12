@@ -1,5 +1,5 @@
 """The deterministic baseline: the same kind of report the analyst writes, from templates and
-rules, with no model (SPEC §8). It is what the AI analyst has to beat in the evals, and it is
+rules, with no model. It is what the AI analyst has to beat in the evals, and it is
 what users without a model key see.
 """
 

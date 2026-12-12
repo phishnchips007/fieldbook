@@ -55,7 +55,7 @@ services:
     command: ["uvicorn", "fieldbook.api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     ports: ["127.0.0.1:8000:8000"]  # host loopback only
     # The AI analyst uses your own key from .env (never committed); without one it stays off.
-    # Lab changes (M5) stay off unless FIELDBOOK_LAB_CHANGES_ENABLED=true is set when starting.
+    # Lab changes stay off unless FIELDBOOK_LAB_CHANGES_ENABLED=true is set when starting.
     environment: [FIELDBOOK_DATABASE_URL=postgresql://fieldbook:fieldbook@db/fieldbook,
                   "FIELDBOOK_LAB_CHANGES_ENABLED=${FIELDBOOK_LAB_CHANGES_ENABLED:-false}",
                   "ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}", "FIELDBOOK_MODEL=${FIELDBOOK_MODEL:-claude-opus-5-5}"]

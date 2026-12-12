@@ -1,4 +1,4 @@
-"""The multi-agent variant of the analyst (SPEC D4, the M4 experiment).
+"""The multi-agent variant of the analyst.
 
 Same job and same report as `analyst.analyse`, split differently: a supervisor hands each
 service to its own worker, and the workers run in parallel. Each worker looks up the standards

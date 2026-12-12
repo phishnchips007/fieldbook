@@ -1,10 +1,10 @@
-# Business context for each lab service, declared by a person (SPEC §7). Fieldbook can't see any
+# Business context for each lab service, declared by a person. Fieldbook can't see any
 # of this from a handshake, so it is never guessed: a missing value shows as "needs input".
 #   sensitivity:   low | moderate | high   how damaging it would be if the data were read
 #   secrecy_years: how long the data must stay secret (drives harvest-now-decrypt-later urgency)
 #   criticality:   low | moderate | high   how much breaks if this service's identity is forged
 #   depends_on:    services this one connects to. Drawn as "declared" edges on the topology map,
-#                  since Fieldbook doesn't watch traffic (SPEC D6)
+#                  since Fieldbook doesn't watch traffic
 # Exposure is not declared here: it comes from the allowlist zone (public or internal).
 services:
   payments-api:   {sensitivity: high,     secrecy_years: 10, criticality: high,     owner: payments, depends_on: [auth-service, ledger-db]}

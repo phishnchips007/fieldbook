@@ -1,4 +1,4 @@
-"""The topology map (SPEC §11, decision D6): services, the CAs that issued their certificates, and
+"""The topology map: services, the CAs that issued their certificates, and
 how each connection is known.
 
 - observed: certificate trust, read from the chain a server sent in its handshake. Every

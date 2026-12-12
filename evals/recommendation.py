@@ -1,4 +1,4 @@
-"""Recommendation eval (SPEC §12): 8 hand-labelled scenarios, baseline vs AI analyst.
+"""Recommendation eval: 8 hand-labelled scenarios, baseline vs AI analyst.
 
 Each scenario is a small scan built from the recorded lab scan (tests/fixtures/scan.json), changed
 in one way, with the answer a careful human would give written down in advance. Passages come
@@ -8,7 +8,7 @@ which can reach the database (`make up` first):
 
   make eval-recommendation                                  # baseline only: free
   make eval-recommendation ARGS="--analyst --runs 3"        # replay saved analyst answers: free
-  make eval-recommendation ARGS="--analyst --live --runs 3" # paid: needs the owner's approval
+  make eval-recommendation ARGS="--analyst --live --runs 3" # paid: needs the maintainer's approval
 
 Analyst answers are saved in evals/recordings/analyst-run<n>.json, so a rerun of the same prompts replays
 them for free. Without --live, a prompt with no saved answer is an error, never a paid call.

@@ -1,4 +1,4 @@
-"""The migration lab (SPEC §10, M5): apply one approved change to payments-api, prove it, undo it.
+"""The migration lab: apply one approved change to payments-api, prove it, undo it.
 
 The only write anywhere in Fieldbook. It is off unless FIELDBOOK_LAB_CHANGES_ENABLED=true, it
 runs only from a recorded human approval (api.py), and it can write exactly one file, kex.conf in
@@ -219,7 +219,7 @@ def negotiated(observations: list[dict]) -> str | None:
 
 
 def gaps(observations: list[dict], measured: dict) -> list[str]:
-    """What is still classical after the change (SPEC §10: always listed)."""
+    """What is still classical after the change."""
     out = []
     for o in observations:
         if (

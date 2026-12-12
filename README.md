@@ -136,7 +136,7 @@ make eval-recommendation ARGS="--analyst --runs 3"
 
 `make down` stops everything.
 
-**Go deeper:** [the evaluation write-up](docs/evaluation.md) · [the spec and every decision](docs/SPEC.md) · [the research behind it](docs/research.md)
+**Go deeper:** [the evaluation write-up](docs/evaluation.md) · [security](SECURITY.md)
 
 ---
 

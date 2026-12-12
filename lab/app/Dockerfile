@@ -1,5 +1,5 @@
 # App image (api + scanner CLI). Alpine 3.22 gives OpenSSL 3.5 and OpenSSH 10, which the scanner needs.
-# It also carries the clients for the migration lab's compatibility grid (SPEC §10).
+# It also carries the clients for the migration lab's compatibility grid.
 FROM golang:1.25-alpine@sha256:1ae0735f00daffa3aaf1363a5184c0d2dc55c78e3db4ec70241cdac97bf84b59 AS goclient
 WORKDIR /src
 COPY lab/clients/main.go .

@@ -1,7 +1,7 @@
 """Deterministic classification: one observation -> one class, with the rule that decided it.
 
 Rules are checked in order; the first match wins. Each rule names its standards source so a reader
-(or the M3 validator) can trace why a class was given. No model is involved.
+(or the validator) can trace why a class was given. No model is involved.
 """
 
 import re
@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from fieldbook.model import Observation
 
 SAFE = {"hybrid-pq", "pq"}  # some post-quantum protection
-UNSEEN = {"unknown", "unsupported"}  # not assessed; never a pass (SPEC §2, rule 4)
+UNSEEN = {"unknown", "unsupported"}  # not assessed; never a pass
 KEX = {"key_exchange", "key_exchange_supported"}
 AUTH = {"server_auth", "cert_key", "cert_signature", "host_key"}
 
@@ -53,7 +53,7 @@ def classify(o: Observation) -> Observation:
         o.classification, o.rule = "unsupported", "STATUS-UNSUPPORTED"
         return o
     if o.status != "observed" or not o.algorithm:
-        # Unknown is a result, never a pass (SPEC §2, rule 4).
+        # Unknown is a result, never a pass.
         o.classification, o.rule = "unknown", "STATUS-UNKNOWN"
         return o
     for r in RULES:

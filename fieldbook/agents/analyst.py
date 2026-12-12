@@ -1,4 +1,4 @@
-"""The AI analyst (SPEC §8, M3): the same report as the baseline, written by a model.
+"""The AI analyst: the same report as the baseline, written by a model.
 
 A LangGraph graph: retrieve standards -> write claims (validated) -> repair once -> report.
 Each step is a node; "repair only if something was rejected" is a conditional edge.

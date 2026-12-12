@@ -1,4 +1,4 @@
-"""Two priority lanes, ranked by a small rules table (SPEC §7). Never one combined number.
+"""Two priority lanes, ranked by a small rules table. Never one combined number.
 
 Harvest-now-decrypt-later (HNDL): traffic recorded today with classical key exchange can be read
 once a large quantum computer exists, so urgency grows with exposure, sensitivity and how long the

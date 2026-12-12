@@ -1,4 +1,4 @@
-// The Go client in the compatibility grid (SPEC §10): one HTTPS GET with Go's default TLS
+// The Go client in the compatibility grid: one HTTPS GET with Go's default TLS
 // settings, trusting only the lab CA, printing the server's reply (which names the group).
 package main
 

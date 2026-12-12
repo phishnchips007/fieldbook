@@ -5,7 +5,7 @@ Fieldbook has two deployments with different exposure:
 - **The public replay** (GitHub Pages) is static files. It shows one recorded survey and can play it back. It has no server, no API, no accounts, no forms, and it cannot scan anything.
 - **The local app** (`make up`) runs on your own machine. The API listens only on the host's loopback address, and the lab it scans lives on a private Docker network that publishes no ports.
 
-Fieldbook is not a hosted scanning service and never will be: it can't verify that whoever types in an address is allowed to scan it (SPEC, D12).
+Fieldbook is not a hosted scanning service and never will be: it can't verify that whoever types in an address is allowed to scan it.
 
 ## Checklist
 
@@ -17,7 +17,7 @@ Fieldbook is not a hosted scanning service and never will be: it can't verify th
 | Session expiration | Not applicable | There are no sessions, cookies or tokens. |
 | CSRF protection | Yes | The API sets no cookies and grants no cross-origin access. Every write needs an `X-Fieldbook-Client` header, which a cross-site page cannot attach without a CORS preflight the API refuses. The `Host` check also defeats DNS rebinding. |
 | Password reset links | Not applicable | There are no accounts. |
-| Limited scope and permissions | Yes | Fieldbook probes only the targets in `config/allowlist.yaml`, read at startup; the API and UI cannot change it. Every name is resolved once and must land inside the listed private address ranges, or it is refused. The lab controller has no Docker access (D16): it can write one file, with one of two fixed lines, which payments-api checks with `nginx -t` before reloading. Lab changes stay off unless `FIELDBOOK_LAB_CHANGES_ENABLED=true`. |
+| Limited scope and permissions | Yes | Fieldbook probes only the targets in `config/allowlist.yaml`, read at startup; the API and UI cannot change it. Every name is resolved once and must land inside the listed private address ranges, or it is refused. The lab controller has no Docker access: it can write one file, with one of two fixed lines, which payments-api checks with `nginx -t` before reloading. Lab changes stay off unless `FIELDBOOK_LAB_CHANGES_ENABLED=true`. |
 | No sensitive data in logs | Yes | No private keys are collected: scanners record only what a server sends in a handshake (public certificates, offered algorithms). Lab keys are generated locally into `lab/pki/out/`, which is git-ignored. Model prompts are stored only as a hash and length. The public replay shows the lab approver as "the project owner". |
 | Billing limits | Yes | The AI analyst is optional and uses your own Anthropic key. Only one paid run can happen at a time, each model call has a token cap and a 5-minute timeout, and every run's cost is shown on the Agent activity page. |
 | Backups | Yes, where data matters | Code and the recorded replay live in git. The lab database holds synthetic survey data and is recreated with the lab by design. |

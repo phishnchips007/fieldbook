@@ -28,7 +28,7 @@ def cls(function, algorithm, status="observed"):
         ("cert_signature", "sha256WithRSAEncryption", "quantum-vulnerable"),
         ("host_key", "ssh-ed25519", "quantum-vulnerable"),
         ("host_key", "rsa-sha2-512", "quantum-vulnerable"),
-        # Symmetric ciphers are never lumped in with RSA/ECC (SPEC §2).
+        # Symmetric ciphers are never lumped in with RSA/ECC.
         ("symmetric", "TLS_AES_256_GCM_SHA384", "symmetric-review"),
         ("symmetric", "chacha20-poly1305@openssh.com", "symmetric-review"),
     ],

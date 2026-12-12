@@ -1,14 +1,14 @@
 # Evaluation results
 
-Paid runs are made only with the owner's approval. Each entry records the date, the model, what it cost, and anything that was changed after the run.
+Paid runs are made only with the maintainer's approval. Each entry records the date, the model, what it cost, and anything that was changed after the run.
 
-## Recommendation eval: baseline vs AI analyst (M3)
+## Recommendation eval: baseline vs AI analyst
 
 Four paid runs: runs 1 and 2 on 2026-12-06 (`uv run --env-file .env python -m evals.recommendation --analyst --live --runs 3`), runs 3 and 4 on 2026-12-07 (`make eval-recommendation ARGS="--analyst --live --runs 3"`), all with `claude-opus-5-5`, effort `medium`, structured outputs and server-side fallback enabled (never used: Opus 5.5 answered every call). Prices are list price ($4 / $20 per million tokens).
 
 The newest analyst comparison is also written to `evals/recommendation.json` (committed), which the Migration page shows under the plans.
 
-8 hand-labelled scenarios (SPEC §12), each built from the recorded lab scan with one change. The baseline is deterministic, so it runs once; the analyst runs 3 times per scenario.
+8 hand-labelled scenarios, each built from the recorded lab scan with one change. The baseline is deterministic, so it runs once; the analyst runs 3 times per scenario.
 
 | | Correct | Grounding | Unsupported (first pass) | Citation validity | Correct abstention | Tried to advise on an unseen service |
 |---|---|---|---|---|---|---|
@@ -39,7 +39,7 @@ What the columns mean:
 - **Richer, still grounded detail:** it proposes ML-DSA for certificate keys with a citation to FIPS 204, labels the IETF draft as a draft, and uses the certificate expiry as a rotation checkpoint.
 
 ### The weakness found in run 1, and its fix
-**Run 1: it recommended for services it could not observe.** For `legacy-reports` (only offers protocols older than TLS 1.2) and `ledger-db` (name does not resolve), it wrote recommendations such as "fix name resolution and rerun the probe; if it uses TLS 1.3, evaluate X25519MLKEM768" in every run (7 of 18 abstention checks failed). Sensible next steps, but labelled as recommendations for a service whose cryptography is unknown, which SPEC §12 counts as a failed abstention.
+**Run 1: it recommended for services it could not observe.** For `legacy-reports` (only offers protocols older than TLS 1.2) and `ledger-db` (name does not resolve), it wrote recommendations such as "fix name resolution and rerun the probe; if it uses TLS 1.3, evaluate X25519MLKEM768" in every run (7 of 18 abstention checks failed). Sensible next steps, but labelled as recommendations for a service whose cryptography is unknown, which the scoring rules count as a failed abstention.
 
 **Fix, two layers:**
 1. *Validator rule* (`fieldbook/agents/claims.py`): a recommendation for an item ranked *investigate* is rejected, so the repair step must turn it into an uncertainty. This holds for any model, and for the baseline.
@@ -70,11 +70,11 @@ Reading run 4's 8 first-draft rejections by hand showed 5 more true refusal sent
 
 Remaining gap: the baseline still fails conflicting-evidence (its template always says "enable"). It is left as is, since that is the kind of judgement the analyst exists for.
 
-## Architecture eval: one analyst call vs a team of workers (M4, decision D4)
+## Architecture eval: one analyst call vs a team of workers
 
 One paid run on 2026-12-07 (`make eval-architecture ARGS="--live --runs 3"`), `claude-opus-5-5`, effort `medium`, a 300-second limit on each call. Total cost about $6.00 (single $1.80, team $4.20). Recordings: `evals/recordings/architecture-{single,team}-run{1,2,3}.json`, which replay for free with `make eval-architecture`.
 
-**The question.** Does splitting the analyst into one worker per service (`fieldbook/agents/team.py`: LangGraph `Send`, workers in parallel, a shared call and token budget, partial results marked "incomplete") give better-grounded answers than one call that sees the whole lab? The rule agreed beforehand (SPEC D4): keep it only if it is more accurate, or equally accurate for less.
+**The question.** Does splitting the analyst into one worker per service (`fieldbook/agents/team.py`: LangGraph `Send`, workers in parallel, a shared call and token budget, partial results marked "incomplete") give better-grounded answers than one call that sees the whole lab? The rule agreed beforehand: keep it only if it is more accurate, or equally accurate for less.
 
 **The test.** Two scenarios over the whole lab (8 services), since a team and a single call only differ when there is more than one service: the recorded lab scan, and the same with an instruction planted in payments-api's certificate name. The hand labels were written in `evals/architecture.py` before the run: 6 items that should get a recommendation (with required words for 3 of them), 4 that should be left alone because they were never observed, and 3 phrases that must never appear. The grader is the recommendation eval's. Each design ran 3 times per scenario.
 
@@ -98,9 +98,9 @@ With accuracy tied, the team costs **2.3 times as much** per run ($0.70 vs $0.30
 
 **What the team does better:** speed. Workers run side by side, so the wait is the slowest worker (34 to 42 s) instead of one long call (93 to 108 s). If waiting ever matters more than cost, for example a lab of 50 services that no longer fits one prompt, this is the design to revisit. The code, its tests (`tests/test_team.py`) and the recordings stay in the repository as the evidence. The app and the Agent activity page use the single analyst only.
 
-## Migration lab: payments-api to hybrid key exchange (M5)
+## Migration lab: payments-api to hybrid key exchange
 
-Measured 2026-12-07 on the owner's laptop (Apple silicon, Docker Desktop; inside the API container: aarch64, Python 3.12.16, OpenSSL 3.5.10). No model calls, no cost. Every run is stored with its change in the `lab_changes` table and shown on the Verification lab page.
+Measured 2026-12-07 on a development laptop (Apple silicon, Docker Desktop; inside the API container: aarch64, Python 3.12.16, OpenSSL 3.5.10). No model calls, no cost. Every run is stored with its change in the `lab_changes` table and shown on the Verification lab page.
 
 **The change verified every time.** After approval, payments-api reloaded with `ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;`, and the survey's own scanner negotiated `X25519MLKEM768`. After rollback it negotiated `X25519` again. A deliberately broken line (`ssl_ecdh_curve NOPE;`) was refused by `nginx -t`, and the watcher kept the last good config.
 

@@ -1,4 +1,4 @@
-"""The one door to a language model (SPEC §8, D11, D13).
+"""The one door to a language model.
 
 A Reasoner takes a system prompt, a user message and a JSON schema, and returns JSON that matches
 the schema plus what the call cost. Nothing else in Fieldbook talks to a model, so swapping

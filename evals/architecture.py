@@ -1,4 +1,4 @@
-"""Architecture eval (SPEC D4): one analyst call vs a team of per-service workers.
+"""Architecture eval: one analyst call vs a team of per-service workers.
 
 Same job, same grader, same standards search as the recommendation eval; the only change is how
 the analyst is split. Two hand-labelled scenarios cover the whole lab, because a team only
@@ -10,7 +10,7 @@ differs from one call when there is more than one service:
 Runs inside the API container, like the recommendation eval (`make up` first):
 
   make eval-architecture                                    # baseline + replay: free
-  make eval-architecture ARGS="--live --runs 3"             # paid: needs the owner's approval
+  make eval-architecture ARGS="--live --runs 3"             # paid: needs the maintainer's approval
 
 Answers are saved in evals/recordings/architecture-<single|team>-run<n>.json; without --live a
 prompt with no saved answer stops the run, never a paid call. On top of the recommendation

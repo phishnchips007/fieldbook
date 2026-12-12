@@ -1,4 +1,4 @@
-"""Claims and the deterministic validator (SPEC §8).
+"""Claims and the deterministic validator.
 
 Every sentence Fieldbook shows about a scan is a Claim that points at the observations and
 standards passages it rests on. The validator never writes prose; it only checks:

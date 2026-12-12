@@ -1,4 +1,4 @@
-"""Reports (SPEC §11): a Markdown summary, a CycloneDX 1.6 CBOM and an evidence bundle.
+"""Reports: a Markdown summary, a CycloneDX 1.6 CBOM and an evidence bundle.
 
 All three are built from a stored scan, with no model call. The CBOM lists what was observed as
 cryptographic assets (assets, certificates, protocols), linked to the service that uses them,

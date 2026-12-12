@@ -169,7 +169,7 @@ EXPORTS = {"summary.md": "text/markdown; charset=utf-8", "inventory.json": "appl
 
 @app.get("/api/scans/{scan_id}/export/{name}")
 def export_file(scan_id: str, name: str):
-    """Reports (SPEC §11): Markdown summary, JSON inventory, CycloneDX 1.6 CBOM, evidence bundle.
+    """Reports: Markdown summary, JSON inventory, CycloneDX 1.6 CBOM, evidence bundle.
     Built from the stored scan; the summary uses the AI analyst's report if there is one."""
     if name not in EXPORTS:
         raise HTTPException(404, f"no export called {name}; try one of {', '.join(EXPORTS)}")
@@ -258,7 +258,7 @@ def recommendation_eval():
     return json.loads(path.read_text())
 
 
-# ---- migration lab (SPEC §10) -----------------------------------------------------------------
+# ---- migration lab -----------------------------------------------------------------
 
 
 class Approval(BaseModel):

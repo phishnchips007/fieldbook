@@ -1,6 +1,6 @@
 # Builds the replay (one recorded run, read-only) for GitHub Pages.
 # Not published yet: it only runs when started by hand, and the deploy job stays off until the
-# repository variable PAGES_ENABLED is set to "true" (M7, with the owner's approval).
+# repository variable PAGES_ENABLED is set to "true".
 name: Pages
 on:
   workflow_dispatch:

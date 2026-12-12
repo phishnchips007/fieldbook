@@ -1,4 +1,4 @@
-# The standards corpus (SPEC §9). Official URLs only, approved by the owner on 2026-12-07.
+# The standards corpus. Official URLs only.
 # Files are downloaded by `make knowledge` into knowledge/cache/ (git-ignored) and never committed.
 # status: final | draft. Drafts are always labelled "draft" wherever they are cited.
 sources:

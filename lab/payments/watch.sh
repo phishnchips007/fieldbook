@@ -1,5 +1,5 @@
 #!/bin/sh
-# payments-api's half of the lab controller (SPEC §10). The API may write one file, kex.conf, into
+# payments-api's half of the lab controller. The API may write one file, kex.conf, into
 # the shared control folder, and only one of two fixed versions of it. This script checks the
 # result with `nginx -t`, reloads nginx, and reports what it applied in status.json; if the check
 # fails it puts the last good file back. No Docker socket is involved anywhere.

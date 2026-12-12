@@ -11,7 +11,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
-# The cryptographic functions Fieldbook assesses separately (SPEC §2, rule 3).
+# The cryptographic functions Fieldbook assesses separately.
 FUNCTIONS = (
     "key_exchange",  # negotiated in this connection
     "key_exchange_supported",  # accepted when offered alone (one observation per group)

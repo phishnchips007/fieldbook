@@ -1,4 +1,4 @@
-"""Download the standards corpus, extract text and split it into cited passages (SPEC §9).
+"""Download the standards corpus, extract text and split it into cited passages.
 
 Runs on the host (it needs the internet; the app containers don't): `make knowledge`.
 Writes knowledge/cache/<id>.<ext> (raw, hashed) and knowledge/cache/chunks.json.

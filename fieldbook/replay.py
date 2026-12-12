@@ -1,4 +1,4 @@
-"""Snapshot one recorded run for the replay build (SPEC §11, D11): `make replay-data`.
+"""Snapshot one recorded run for the replay build: `make replay-data`.
 
 Asks the real API for everything the web app reads about one survey (the scan, both plans, the
 analyst runs, the map, every piece of evidence, the latest lab change, the evals and the four
